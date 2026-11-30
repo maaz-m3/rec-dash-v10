@@ -267,7 +267,7 @@ button.bg-pwc-orange,button[class*="bg-[#FD5108]"]{box-shadow:0 5px 14px rgba(24
         </div>
       </div>
       <div class="mt-6 pt-5 border-t border-pwc-line flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div class="flex flex-wrap items-center gap-2 text-xs text-pwc-slate"><i data-lucide="shield-check" class="w-4 h-4 text-pwc-orange shrink-0"></i><span>Evidence-based scoring powered by Gemini AI</span><span id="aiStatusChip" class="px-2 py-0.5 rounded-full border text-[11px] font-semibold bg-gray-100 text-pwc-grey border-gray-200">Checking AI…</span></div>
+        <div class="flex flex-wrap items-center gap-2 text-xs text-pwc-slate"><i data-lucide="shield-check" class="w-4 h-4 text-pwc-orange shrink-0"></i><span>Evidence-based scoring powered by Gemini AI</span><span id="aiStatusChip" class="px-2 py-0.5 rounded-full border text-[11px] font-semibold bg-gray-100 text-pwc-grey border-gray-200">Checking AI…</span><button type="button" id="apiKeyToggleBtn" onclick="promptManualApiKey()" class="text-[11px] font-semibold text-pwc-burgundy hover:underline">Set API Key</button></div>
         <button id="analyzeBtn" onclick="runRecruitmentAnalysis()" class="w-full sm:w-auto px-6 py-3 rounded-lg bg-pwc-orange hover:bg-pwc-burgundy text-black hover:text-white font-bold text-sm transition-colors flex items-center justify-center gap-2"><i data-lucide="play" class="w-4 h-4"></i><span>Run screening & benchmark</span></button>
       </div>
     </div>
@@ -483,531 +483,17 @@ button.bg-pwc-orange,button[class*="bg-[#FD5108]"]{box-shadow:0 5px 14px rgba(24
 // TALENTLENS: CORE (config, state, storage, helpers, navigation)
 // =========================================================================
 const ANALYZE_ENDPOINT = '/api/analyze';
+const DIRECT_GEMINI_MODEL = 'gemini-3-flash-preview';
+const DIRECT_GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
 const YEAR_NOW = new Date().getFullYear();
-const MAX_BENCH = 8;
-
-const DIMENSIONS = [
-  { key: 'domain', label: 'Domain & Technical Fit', basis: 'technical skills, domain knowledge, relevant tools and systems, industry knowledge' },
-  { key: 'responsibility', label: 'Role Responsibility Alignment', basis: 'previous responsibilities, similarity of past roles, relevant tasks and deliverables, alignment with JD responsibilities' },
-  { key: 'leadership', label: 'Leadership & Ownership', basis: 'team management, stakeholder management, decision-making, project ownership, leadership experience' },
-  { key: 'delivery', label: 'Delivery & Execution Depth', basis: 'completed projects, implementation experience, operational delivery, measurable achievements, complexity of responsibilities' },
-  { key: 'qualification', label: 'Qualification Calibration', basis: 'education, professional certifications, professional memberships, qualification level required by the JD' }
-];
-const SERIES_COLORS = ['#F47721', '#D94F1E', '#FFB36B', '#6B6B6B', '#A6A6A6', '#F2A900', '#B85C38', '#3F3F3F'];
-const SERIES_POINTS = ['circle', 'triangle', 'rect', 'rectRot', 'cross', 'star', 'crossRot', 'circle'];
-
-const state = {
-  jdText: '', jobId: '', uploadedCVs: [], analysisResult: null, activeFilter: 'ALL',
-  tab: 'intake', reportTab: 'overview', assessTab: 'overview', assessId: null, cbaId: null,
-  bench: { selected: [] }, fin: { selected: [] }, role: 'recruiter',
-  charts: { bar: null, doughnut: null, bench: null }
-};
-
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const $ = id => document.getElementById(id);
-const icons = () => { if (typeof lucide !== 'undefined') lucide.createIcons(); };
-const nf = n => Math.round(n).toLocaleString('en-US');
-const fmtPKR = n => (n == null || !Number.isFinite(n)) ? '—' : (n < 0 ? '-' : '') + 'PKR ' + nf(Math.abs(n));
-const fmtSigned = (n, d = 1) => (n == null || !Number.isFinite(n)) ? '—' : (n > 0 ? '+' : '') + n.toFixed(d) + '%';
-const clamp = (n, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, n));
-
-function hashStr(s) { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36).toUpperCase().padStart(6, '0'); }
-const makeCandId = cv => 'C-' + hashStr(cv.fileName + '|' + cv.text.length + '|' + cv.text.slice(0, 300)).slice(0, 6);
-const makeJobId = (title, jd) => 'J-' + hashStr(title + '|' + jd.slice(0, 500)).slice(0, 6);
-
-const Store = {
-  get(k, d = null) { try { const v = localStorage.getItem('talentlens:' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem('talentlens:' + k, JSON.stringify(v)); return true; } catch (e) { return false; } },
-  del(k) { try { localStorage.removeItem('talentlens:' + k); } catch (e) { /* ignore */ } }
-};
-
-function showToast(message, type = 'info') {
-  const c = $('toastContainer'); if (!c) return;
-  const colors = { success: 'bg-emerald-900 border-emerald-700', error: 'bg-pwc-burgundy border-red-800', warning: 'bg-amber-900 border-amber-700', info: 'bg-pwc-charcoal border-gray-700' };
-  const t = document.createElement('div');
-  t.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs font-medium text-white animate-slide-up ${colors[type] || colors.info}`;
-  t.textContent = message; c.appendChild(t);
-  setTimeout(() => { t.style.transition = 'opacity .3s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 5000);
-}
-
-const cands = () => (state.analysisResult ? state.analysisResult.candidates : []);
-const candById = id => cands().find(c => c.id === id) || null;
-
-function setTabButton(btn, on) {
-  btn.classList.toggle('nav-active', on); btn.setAttribute('aria-selected', on ? 'true' : 'false');
-}
-
-function switchTab(tabId) {
-  if (tabId !== 'intake' && !state.analysisResult) { showToast('Import a JD and CVs, then run the screening first.', 'warning'); return; }
-  state.tab = tabId; setPageTitle(tabId);
-  ['intake', 'assessment', 'summary', 'cba', 'reports'].forEach(id => {
-    const v = $(`view-${id}`), b = $(`tab-${id}`); if (!v || !b) return;
-    v.classList.toggle('hidden', id !== tabId); setTabButton(b, id === tabId);
-  });
-  if (tabId === 'assessment') renderAssessment();
-  if (tabId === 'summary') renderHighLevelSummary();
-  if (tabId === 'cba') renderCBATab();
-  if (tabId === 'reports') renderReports();
-  renderSidebarSub(); renderSidebarState();
-}
-
-window.addEventListener('DOMContentLoaded', () => {
-  icons(); setupDragAndDrop(); renderCVQueue(); checkAIStatus(); loadAgeCritUI(); renderSidebarState(); setPageTitle('intake');
-  $('jdTextInput').addEventListener('input', e => { state.jdText = e.target.value; $('jdCharCount').innerText = `${e.target.value.length.toLocaleString()} chars`; });
-  if (typeof pdfjsLib !== 'undefined') pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-});
-
-// ---------- Drag & drop + JD import ----------
-async function handleJDUpload(event) {
-  const file = event.target.files[0]; if (!file) return;
-  try {
-    showToast(`Extracting text from ${file.name}...`);
-    const p = await parseDocumentFile(file, msg => showToast(msg));
-    if (!p.text || p.text.length < 15) throw new Error('Could not read text from this file. Paste the JD text instead.');
-    state.jdText = p.text; $('jdTextInput').value = p.text; $('jdCharCount').innerText = `${p.text.length.toLocaleString()} chars`;
-    $('jdFileName').innerText = file.name; $('jdFileBadge').classList.remove('hidden');
-    if (!$('jobTitleInput').value) $('jobTitleInput').value = file.name.replace(/\.[^/.]+$/, '').replace(/[_-]/g, ' ');
-    showToast('Job Description imported.', 'success');
-  } catch (err) { showToast(err.message || 'Failed to parse JD.', 'error'); }
-  event.target.value = '';
-}
-function clearJD() { state.jdText = ''; $('jdTextInput').value = ''; $('jdFileBadge').classList.add('hidden'); $('jdCharCount').innerText = '0 chars'; }
-function setupDragAndDrop() {
-  const z = $('cvDropZone'); if (!z) return;
-  ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(n => z.addEventListener(n, e => { e.preventDefault(); e.stopPropagation(); }));
-  z.addEventListener('dragover', () => z.classList.add('border-pwc-orange'));
-  z.addEventListener('dragleave', () => z.classList.remove('border-pwc-orange'));
-  z.addEventListener('drop', e => { z.classList.remove('border-pwc-orange'); if (e.dataTransfer?.files?.length) handleCVFiles(e.dataTransfer.files); });
-}
-
-// ---------- Parsing helpers (names, work history, education) + data checks ----------
-const NAME_BLOCK = /\b(bsc|b\.sc|msc|m\.sc|mba|phd|bachelor|bachelors|master|masters|degree|diploma|engineering|engineer|computer|systems|science|sciences|technology|technologist|executive|officer|manager|director|architect|consultant|analyst|developer|specialist|head|chief|president|vp|lead|resume|curriculum|vitae|cv|profile|summary|contact|experience|education|skills|objective|enterprise|professional|senior|junior|cross|industry|leadership|karachi|lahore|islamabad|dubai|pakistan|university|college|institute|limited|ltd|inc|corp|company|address|email|phone|mobile|linkedin|page|cto|cio|ceo|cfo)\b/i;
-const MONTH_PAT = '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\.?,?\\s+';
-const DATE_RANGE_RE = new RegExp('((?:' + MONTH_PAT + ')?(?:19|20)\\d{2})\\s*(?:[-–—]|\\bto\\b|\\buntil\\b)\\s*((?:' + MONTH_PAT + ')?(?:19|20)\\d{2}|present|current|now|till date|to date|ongoing)', 'i');
-const TITLE_RE = /\b(engineer|architect|manager|director|lead|consultant|analyst|developer|specialist|officer|head|vp|president|dean|professor|lecturer|teacher|principal|registrar|fellow|researcher|scientist|accountant|auditor|counsel|advocate|recruiter|administrator|executive|associate|advisor|supervisor|coordinator|technician|programmer|controller|partner|intern|trainee|owner|founder|technologist|instructor|strategist|designer|planner|economist|practitioner|representative|agent|operator|producer|editor|curator|facilitator|commissioner|secretary|treasurer|surveyor|inspector|attorney|physician|surgeon|nurse|therapist|pharmacist|pilot|captain)\b/i;
-const ORG_RE = /\b(ltd|limited|inc|llc|llp|corp|corporation|company|co\.|pvt|private|bank|group|university|systems|technologies|solutions|industries|holdings|services|authority|ministry|telecom|foods|consulting|partners|associates|enterprises|international|global|labs)\b/i;
-const LOC_TAIL = /,?\s*\(?(karachi|lahore|islamabad|rawalpindi|dubai|abu dhabi|riyadh|jeddah|doha|pakistan|uae|saudi arabia|usa|uk|london|new york|singapore|remote)\b.*$/i;
-const END_HEAD_RE = /^(education|academic|qualifications?|professional qualifications?|skills|technical skills|core competenc|certifications?|training|projects|references|awards|languages|interests|publications|achievements|courses|memberships?|personal (details|information)|declaration|hobbies)/i;
-const EXP_HEAD_RE = /^((professional|work|employment|career|relevant) )?(experience|history)( summary)?$|^employment( history| record| background)?$|^career (history|summary|record)$|^work history$|^(professional|work|career) background$|^previous (employment|experience|positions?|employers?)$/i;
-const NARR_RE = /^(led|lead|managed|built|designed|developed|delivered|architected|implemented|drove|launched|owned|created|directed|oversaw|reduced|increased|improved|deployed|migrated|engineered|established|negotiated|coordinated|analy[sz]ed|presented|mentored|spearheaded|executed|optimi[sz]ed|automated|maintained|supported|assisted|advised|responsible|worked|handled|used|provided|ensured|prepared|conducted|performed|served|collaborated|achieved|generated)\b/i;
-const headNorm = l => l.replace(/[:\s]+$/, '');
-
-function splitUnits(t) {
-  const lineMode = (t.match(/\n/g) || []).length >= 5;
-  const parts = lineMode ? t.split(/\n|[•▪●◦]/) : t.split(/\n|[•▪●◦]|(?<=[.!?])\s+(?=[A-Z])/);
-  return parts.map(s => s.replace(/^[\s\-–*·]+/, '').trim()).filter(s => s.length > 5);
-}
-const cleanLine = l => l.replace(/^[\s•▪●◦·*\-–]+/, '').trim();
-
-function extractName(cv, segs) {
-  const fileGuess = cv.fileName.replace(/\.[^/.]+$/, '').replace(/[_\-.]+/g, ' ').replace(/\b(cv|resume|curriculum|vitae|final|updated|new|copy|\d+)\b/gi, '').replace(/\s+/g, ' ').trim();
-  const fileTokens = fileGuess.toLowerCase().split(' ').filter(t => t.length > 2);
-  const looksName = s => {
-    if (s.length < 5 || s.length > 40 || /[\d@:\/]/.test(s) || NAME_BLOCK.test(s)) return false;
-    const w = s.split(/\s+/);
-    return w.length >= 2 && w.length <= 4 && w.every(x => /^[A-Z][A-Za-z'’.-]*$/.test(x));
-  };
-  const cands = segs.slice(0, 25).filter(looksName);
-  const fileOk = fileTokens.length >= 2 && fileTokens.length <= 4 && fileTokens.every(t => /^[a-z'’-]+$/.test(t)) && !NAME_BLOCK.test(fileGuess);
-  const match = cands.find(s => fileTokens.some(t => s.toLowerCase().includes(t)));
-  let pick = match || (fileOk ? fileGuess : cands[0]);
-  if (!pick) return fileGuess || cv.fileName;
-  return pick === pick.toUpperCase() || pick === pick.toLowerCase() ? titleCase(pick.toLowerCase()) : pick;
-}
-
-function splitHeader(l) {
-  return l.split(/\s+[|@–—]\s+|\s+-\s+|\s+at\s+|\s*\|\s*/).flatMap(p => {
-    const c = p.split(/,\s+/);
-    return (c.length === 2 && ((TITLE_RE.test(c[0]) && !TITLE_RE.test(c[1]) && ORG_RE.test(c[1])) || (ORG_RE.test(c[0]) && !TITLE_RE.test(c[0]) && TITLE_RE.test(c[1])))) ? c : [p];
-  }).map(x => x.trim()).filter(x => x.length > 1);
-}
-function classifyHeader(lines) {
-  const parts = lines.flatMap(splitHeader);
-  const role = parts.find(p => TITLE_RE.test(p) && p.length <= 90) || '';
-  let company = parts.find(p => p !== role && ORG_RE.test(p) && !TITLE_RE.test(p)) || parts.find(p => p !== role && !TITLE_RE.test(p) && p.length <= 70) || '';
-  company = company.replace(LOC_TAIL, '').trim();
-  return { role, company };
-}
-
-function extractEducation(text) {
-  const raw = text.split('\n').map(s => s.trim()).filter(Boolean);
-  const lines = raw.length < 5 ? splitUnits(text) : raw;
-  const sect = (headRe) => {
-    const st = lines.findIndex(l => l.length < 45 && headRe.test(headNorm(l)));
-    if (st < 0) return [];
-    const en = lines.findIndex((l, i) => i > st && l.length < 45 && END_HEAD_RE.test(headNorm(l)));
-    return lines.slice(st + 1, en < 0 ? lines.length : en).map(cleanLine).filter(l => l.length > 4 && l.length < 160);
-  };
-  const edu = sect(/^(education|academic( background)?|qualifications?)$/i);
-  const cert = sect(/^(certifications?|professional certifications?|training|courses)$/i);
-  if (edu.length || cert.length) return [...edu.slice(0, 5), ...cert.slice(0, 4)];
-  const re = /\b(bachelor|b\.?\s?sc|b\.?\s?eng|b\.?\s?tech|master|m\.?\s?sc|mba|m\.?\s?phil|ph\.?\s?d|diploma|post ?graduate|\(hons\)|degree|certified|certification|pmp|cissp|cisa|itil|prince2|ccna|ccie)\b/i;
-  return lines.map(cleanLine).filter(l => re.test(l) && l.length < 160).slice(0, 6);
-}
-
-function tenureSpan(wh) {
-  const ys = [];
-  wh.forEach(w => {
-    const m = String(w.tenure || '').match(/(?:19|20)\d{2}/g);
-    if (m) { ys.push(+m[0]); ys.push(m[1] ? +m[1] : (/(present|current|now|date|ongoing)/i.test(w.tenure) ? YEAR_NOW : +m[0])); }
-  });
-  return ys.length ? Math.max(...ys) - Math.min(...ys) : 0;
-}
-
-function validateCandidate(c, cv) {
-  const warns = [];
-  const text = (cv && cv.text) ? cv.text : '';
-  const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
-  const nt = ' ' + norm(text) + ' ';
-  const has = s => { const w = norm(s).split(' ').filter(x => x.length > 2); return w.length > 0 && w.filter(x => nt.includes(x)).length / w.length >= 0.6; };
-  const real = s => s && !/not stated/i.test(s);
-
-  if (!c.name || NAME_BLOCK.test(c.name) || /[\d@_]|\.(pdf|docx?|txt)$/i.test(c.name)) {
-    const fixed = cv ? extractName(cv, text.split(/\n|\|/).map(x => x.trim()).filter(Boolean)) : '';
-    warns.push(`Name "${c.name}" looked like a title/degree; replaced with "${fixed}".`);
-    if (fixed) c.name = fixed;
-  } else if (cv && text.length > 50 && !has(c.name) && !norm(cv.fileName).includes(norm(c.name).split(' ')[0])) {
-    warns.push('Name not found in CV text or file name.');
-  }
-
-  c.workHistory = c.workHistory.filter(w => w && (w.roleTitle || w.companyName) && !/^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?$/i.test(String(w.roleTitle || '').trim()));
-  if (text.length > 50) {
-    let bad = 0;
-    c.workHistory.forEach(w => {
-      const yrs = String(w.tenure || '').match(/(?:19|20)\d{2}/g) || [];
-      w.verified = (!real(w.companyName) || has(w.companyName)) && (!real(w.roleTitle) || has(w.roleTitle)) && yrs.every(y => nt.includes(y));
-      if (!w.verified) bad++;
-    });
-    if (bad) warns.push(`${bad} of ${c.workHistory.length} work-history entries could not be matched to the CV text; verify manually.`);
-  }
-  const noCo = c.workHistory.filter(w => !real(w.companyName)).length;
-  if (noCo) warns.push(`${noCo} work-history entr${noCo === 1 ? 'y has' : 'ies have'} no company name detected.`);
-  if (!c.workHistory.length && text.length > 200) warns.push('No work history could be detected.');
-
-  const span = tenureSpan(c.workHistory);
-  if (span && c.yearsExperience && Math.abs(span - c.yearsExperience) > 6) warns.push(`Stated ${c.yearsExperience} yrs experience differs from ${span} yrs implied by dated roles.`);
-  c.checks = warns;
-  return warns;
-}
-
-// ---------- CV reading pipeline ----------
-function normalizeCVText(t) {
-  return String(t || '')
-    .replace(/\u00a0/g, ' ').replace(/[\u200b-\u200d\ufeff]/g, '')
-    .replace(/ﬁ/g, 'fi').replace(/ﬂ/g, 'fl').replace(/ﬀ/g, 'ff').replace(/ﬃ/g, 'ffi').replace(/ﬄ/g, 'ffl')
-    .replace(/[\u2023\u25E6\u2043\u2219\uF0B7\uF0A7\uF076\u25AA\u25CF\u25A0\u2756\u25BA\u27A2]/g, '•')
-    .replace(/\r/g, '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n')
-    .split('\n').filter(l => !/^\s*(page\s+\d+(\s+of\s+\d+)?|\d+\s*\/\s*\d+)\s*$/i.test(l)).join('\n').trim();
-}
-
-function detectColumns(items, pageW) {
-  if (items.length < 40) return [items];
-  const bins = new Array(100).fill(0);
-  items.forEach(it => {
-    if (it.w > pageW * 0.5) return;
-    const a = Math.max(0, Math.floor(it.x / pageW * 100)), b = Math.min(99, Math.floor((it.x + it.w) / pageW * 100));
-    for (let k = a; k <= b; k++) bins[k]++;
-  });
-  const limit = items.length * 0.02;
-  let best = null, run = null;
-  for (let k = 18; k <= 62; k++) {
-    if (bins[k] <= limit) { run = run ? { s: run.s, e: k } : { s: k, e: k }; if (!best || run.e - run.s > best.e - best.s) best = { ...run }; }
-    else run = null;
-  }
-  if (!best || best.e - best.s < 1) return [items];
-  const splitX = ((best.s + best.e + 1) / 2) / 100 * pageW;
-  const left = items.filter(it => it.x + it.w / 2 < splitX), right = items.filter(it => it.x + it.w / 2 >= splitX);
-  if (left.length < items.length * 0.15 || right.length < items.length * 0.15) return [items];
-  const span = a => Math.max(...a.map(i => i.x + i.w)) - Math.min(...a.map(i => i.x));
-  return span(left) >= span(right) ? [left, right] : [right, left];
-}
-
-function itemsToText(items, pageW) {
-  if (!items.length) return '';
-  const hs = items.map(i => i.h).filter(h => h > 0).sort((a, b) => a - b);
-  const medH = hs.length ? hs[Math.floor(hs.length / 2)] : 10;
-  const renderCol = list => {
-    const sorted = [...list].sort((a, b) => b.y - a.y || a.x - b.x);
-    const lines = []; let cur = null;
-    for (const it of sorted) {
-      const tol = Math.max(2.5, Math.min(it.h || medH, medH) * 0.45);
-      if (cur && Math.abs(it.y - cur.y) <= tol) cur.items.push(it);
-      else { cur = { y: it.y, items: [it] }; lines.push(cur); }
-    }
-    const out = lines.map(ln => {
-      const its = ln.items.sort((a, b) => a.x - b.x);
-      let txt = '', prevEnd = null;
-      for (const it of its) {
-        if (prevEnd !== null) {
-          const gap = it.x - prevEnd, h = it.h || medH;
-          if (gap > h * 2.5) txt += ' | ';
-          else if (gap > h * 0.12 && !/\s$/.test(txt) && !/^\s/.test(it.str)) txt += ' ';
-        }
-        txt += it.str; prevEnd = it.x + it.w;
-      }
-      const big = its.every(i => (i.h || 0) >= medH * 1.2);
-      return { y: ln.y, text: txt.replace(/\s+/g, ' ').replace(/\s*\|\s*$/, '').trim(), heading: big };
-    }).filter(l => l.text);
-    const merged = [];
-    for (const l of out) {
-      const prev = merged[merged.length - 1];
-      if (prev && !l.heading && (/^[a-z(,;]/.test(l.text) || (/^\d/.test(l.text) && /(\b(of|and|to|for|with|the|in|on|by|a|an|or|from|across)|,)$/i.test(prev.text))) && prev.text.length > 15 && (prev.y - l.y) < medH * 2.1 && !DATE_RANGE_RE.test(l.text)) { prev.text += ' ' + l.text; prev.y = l.y; }
-      else merged.push({ ...l });
-    }
-    return merged.map(l => (l.heading ? '\n' : '') + l.text).join('\n');
-  };
-  const cols = detectColumns(items, pageW);
-  if (cols.length === 2) {
-    const [primary, secondary] = cols;
-    const pText = renderCol(primary);
-    const sText = renderCol(secondary);
-    const expRe = /\b(experience|employment|work history|career|education|summary|profile|responsibilities)\b/i;
-    return expRe.test(pText) && !expRe.test(sText) ? `${pText}\n\n${sText}` : `${pText}\n\n${sText}`;
-  }
-  return cols.map(renderCol).join('\n');
-}
-
-let tesseractReady = null;
-function loadTesseract() {
-  if (typeof Tesseract !== 'undefined') return Promise.resolve();
-  if (!tesseractReady) tesseractReady = new Promise((res, rej) => {
-    const s = document.createElement('script');
-    s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
-    s.onload = res; s.onerror = () => rej(new Error('OCR library could not be loaded (check network).'));
-    document.head.appendChild(s);
-  });
-  return tesseractReady;
-}
-
-async function ocrSource(source, onProgress) {
-  await loadTesseract();
-  const worker = await Tesseract.createWorker('eng', 1, {
-    logger: m => { if (onProgress && m.status === 'recognizing text') onProgress(`OCR ${Math.round((m.progress || 0) * 100)}%`); }
-  });
-  try {
-    const { data } = await worker.recognize(source);
-    return data.text || '';
-  } finally { await worker.terminate(); }
-}
-
-async function renderPageToCanvas(page, scale = 2) {
-  const vp = page.getViewport({ scale });
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.round(vp.width); canvas.height = Math.round(vp.height);
-  await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
-  return canvas;
-}
-
-async function parsePDF(file, onProgress) {
-  if (typeof pdfjsLib === 'undefined') throw new Error('PDF parser library not loaded.');
-  const buf = await file.arrayBuffer();
-  const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
-  const pageTexts = [], ocrPages = [];
-  for (let i = 1; i <= pdf.numPages; i++) {
-    const page = await pdf.getPage(i);
-    const vp = page.getViewport({ scale: 1 });
-    const tc = await page.getTextContent();
-    const items = tc.items.map(it => {
-      const m = it.transform || [1, 0, 0, 1, 0, 0];
-      return { str: it.str || '', x: m[4], y: m[5], w: it.width || 0, h: it.height || Math.abs(m[3]) || 10 };
-    }).filter(it => it.str.trim());
-    const txt = itemsToText(items, vp.width);
-    if (txt.replace(/\s+/g, '').length >= 80) pageTexts.push(txt);
-    else { pageTexts.push(''); ocrPages.push(i); }
-  }
-  const hasNative = pageTexts.some(t => t.length > 0);
-  if (ocrPages.length) {
-    for (const pNum of ocrPages.slice(0, 6)) {
-      if (onProgress) onProgress(`OCR on ${file.name} (page ${pNum}/${pdf.numPages})…`);
-      const page = await pdf.getPage(pNum);
-      const canvas = await renderPageToCanvas(page, 2);
-      pageTexts[pNum - 1] = await ocrSource(canvas, m => onProgress && onProgress(`${file.name} p.${pNum}: ${m}`));
-    }
-  }
-  const method = !ocrPages.length ? 'pdf-text' : (hasNative ? 'pdf-mixed' : 'pdf-ocr');
-  return { text: normalizeCVText(pageTexts.join('\n\n')), method, pages: pdf.numPages, ocrPages: ocrPages.length };
-}
-
-async function parseDOCX(file) {
-  if (typeof mammoth === 'undefined') throw new Error('Word parser library not loaded.');
-  const buf = await file.arrayBuffer();
-  const h = await mammoth.convertToHtml({ arrayBuffer: buf });
-  if (h.value && h.value.trim()) {
-    const doc = new DOMParser().parseFromString(h.value, 'text/html');
-    const lines = [];
-    const walk = node => {
-      for (const ch of node.childNodes) {
-        if (ch.nodeType === 3) {
-          const t = ch.textContent.replace(/\s+/g, ' ');
-          if (t.trim()) lines.push(t.trim());
-        } else if (ch.nodeType === 1) {
-          const tag = ch.tagName;
-          if (/^H[1-6]$/.test(tag)) lines.push('\n' + ch.textContent.replace(/\s+/g, ' ').trim());
-          else if (tag === 'TR') {
-            const cells = [...ch.querySelectorAll('td,th')].map(c => c.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean);
-            if (cells.length) lines.push(cells.join(' | '));
-          } else if (tag === 'LI') lines.push('• ' + ch.textContent.replace(/\s+/g, ' ').trim());
-          else if (tag === 'P' || tag === 'DIV') {
-            const t = ch.textContent.replace(/\s+/g, ' ').trim();
-            if (t && !ch.querySelector('p,div,table,ul,ol')) lines.push(t);
-            else walk(ch);
-          } else walk(ch);
-        }
-      }
-    };
-    walk(doc.body);
-    return { text: normalizeCVText(lines.join('\n')), method: 'docx' };
-  }
-  const r = await mammoth.extractRawText({ arrayBuffer: buf });
-  return { text: normalizeCVText(r.value), method: 'docx' };
-}
-
-async function parseImageCV(file, onProgress) {
-  if (onProgress) onProgress(`Running OCR on ${file.name}…`);
-  const url = URL.createObjectURL(file);
-  try {
-    const raw = await ocrSource(url, m => onProgress && onProgress(`${file.name}: ${m}`));
-    return { text: normalizeCVText(raw), method: 'image-ocr' };
-  } finally { URL.revokeObjectURL(url); }
-}
-
-async function parseDocumentFile(file, onProgress) {
-  const ext = file.name.split('.').pop().toLowerCase();
-  if (ext === 'pdf') return parsePDF(file, onProgress);
-  if (ext === 'docx') return parseDOCX(file);
-  if (ext === 'txt') return { text: normalizeCVText(await file.text()), method: 'txt' };
-  if (/^(png|jpe?g|webp|bmp|tiff?)$/.test(ext)) return parseImageCV(file, onProgress);
-  throw new Error(`Unsupported file type ".${ext}". Use .pdf, .docx, .txt, or a scanned image (.png, .jpg).`);
-}
-
-function assessTextQuality(text) {
-  if (!text || text.length < 120) return { level: 'low', note: 'Very little text extracted — check the file or paste text.' };
-  const alpha = (text.match(/[a-zA-Z]/g) || []).length / text.length;
-  const words = text.split(/\s+/).filter(Boolean);
-  const shortRatio = words.filter(w => w.length <= 2).length / Math.max(1, words.length);
-  if (alpha < 0.45 || shortRatio > 0.55) return { level: 'low', note: 'Noisy text (possible scan artefact) — verify extracted history.' };
-  return { level: 'ok', note: '' };
-}
-
-// ---------- CV queue ----------
-async function handleCVFiles(fileList) {
-  const files = Array.from(fileList); if (!files.length) return;
-  let added = 0, dupes = 0;
-  for (const file of files) {
-    if (state.uploadedCVs.some(c => c.fileName.toLowerCase() === file.name.toLowerCase() && c.fileSize === file.size)) { dupes++; continue; }
-    const id = 'cv_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
-    const entry = { id, fileName: file.name, fileSize: file.size, text: '', status: 'parsing', method: '', quality: null, error: null };
-    state.uploadedCVs.push(entry); renderCVQueue();
-    try {
-      const parsed = await parseDocumentFile(file, msg => { entry.progress = msg; renderCVQueue(); });
-      if (!parsed.text || parsed.text.length < 25) throw new Error('Too little readable text in file');
-      entry.text = parsed.text; entry.method = parsed.method; entry.quality = assessTextQuality(parsed.text);
-      entry.status = 'ready'; entry.progress = ''; added++;
-    } catch (err) { entry.status = 'error'; entry.error = err.message || 'Parse failed'; entry.progress = ''; }
-    renderCVQueue();
-  }
-  if (added) showToast(`Parsed ${added} CV${added > 1 ? 's' : ''}.`, 'success');
-  if (dupes) showToast(`Ignored ${dupes} duplicate file${dupes > 1 ? 's' : ''}.`, 'warning');
-  $('cvFileInput').value = '';
-}
-function removeCV(id) { state.uploadedCVs = state.uploadedCVs.filter(c => c.id !== id); renderCVQueue(); }
-function clearAllCVs() { state.uploadedCVs = []; renderCVQueue(); }
-function renderCVQueue() {
-  const list = $('cvQueueList'), cnt = $('queuedCountText'), clr = $('clearCVsBtn');
-  const ready = state.uploadedCVs.filter(c => c.status === 'ready').length;
-  cnt.innerText = `${ready} of ${state.uploadedCVs.length} ready`;
-  clr.classList.toggle('hidden', state.uploadedCVs.length === 0);
-  if (!state.uploadedCVs.length) { list.innerHTML = `<div class="text-center py-6 text-xs text-pwc-grey border border-pwc-line rounded-xl bg-white">No candidate CVs in queue yet.</div>`; return; }
-  list.innerHTML = state.uploadedCVs.map(cv => {
-    const ext = cv.fileName.split('.').pop().toUpperCase();
-    const mTag = cv.method === 'pdf-ocr' || cv.method === 'image-ocr' ? ' · OCR' : (cv.method === 'pdf-mixed' ? ' · text+OCR' : '');
-    const st = cv.status === 'ready'
-      ? `<span class="text-emerald-700 bg-emerald-50 border-emerald-200 px-2 py-0.5 rounded-full text-[11px] font-medium border">Ready${mTag} (${Math.round(cv.text.length / 100) / 10}k)</span>`
-      : cv.status === 'parsing'
-        ? `<span class="text-amber-700 bg-amber-50 border-amber-200 px-2 py-0.5 rounded-full text-[11px] font-medium border">${esc(cv.progress || 'Reading…')}</span>`
-        : `<span class="text-red-700 bg-red-50 border-red-200 px-2 py-0.5 rounded-full text-[11px] font-medium border" title="${esc(cv.error)}">Error</span>`;
-    const warn = cv.quality && cv.quality.level === 'low' ? `<p class="text-[11px] text-amber-800 mt-1">${esc(cv.quality.note)}</p>` : '';
-    return `<div class="bg-white border border-pwc-line rounded-xl px-3.5 py-2.5"><div class="flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5 min-w-0"><span class="px-2 py-1 rounded bg-pwc-light text-pwc-charcoal font-bold text-[10px] shrink-0">${esc(ext)}</span>
-      <span class="text-xs font-medium truncate">${esc(cv.fileName)}</span></div>
-      <div class="flex items-center gap-2 shrink-0">${st}<button onclick="removeCV('${cv.id}')" aria-label="Remove ${esc(cv.fileName)}" class="text-pwc-grey hover:text-pwc-burgundy p-1"><i data-lucide="x" class="w-4 h-4"></i></button></div>
-    </div>${warn}</div>`;
-  }).join('');
-  icons();
-}
-
-// ---------- Sample inputs ----------
-function loadSampleInputs() {
-  const title = 'Enterprise Cloud & AI Solutions Architect';
-  const jd = `ROLE: Enterprise Cloud & AI Solutions Architect (Director Level)
-LOCATION: Karachi / Hybrid | PRACTICE: Technology & Digital Advisory
-EXPERIENCE REQUIRED: 10+ years of enterprise architecture, cloud transformation, and technical leadership.
-
-KEY RESPONSIBILITIES:
-- Lead end-to-end cloud modernisation and generative AI platform architectures for banking, telecom, and energy clients.
-- Act as senior technical advisor to CIOs/CTOs, owning architecture governance, security compliance, and cloud FinOps.
-- Architect multi-cloud environments (AWS, Azure, GCP) using Kubernetes, Terraform, microservices, and enterprise data pipelines.
-- Mentor a cross-functional engineering and consulting team of 15+ architects and cloud engineers.
-- Drive pre-sales technical proposals, RFP responses, and executive steering committee briefings.
-
-REQUIRED QUALIFICATIONS & COMPETENCIES:
-- Bachelor's or Master's degree in Computer Science, Engineering, or equivalent.
-- Deep hands-on expertise in AWS / Azure Solutions Architecture, Kubernetes, IaC (Terraform), CI/CD, and enterprise security.
-- Demonstrated experience leading large-scale digital or cloud transformation programs with measurable ROI.
-- Professional certifications (AWS Solutions Architect Professional, Azure Solutions Architect Expert, TOGAF, or CKA) strongly preferred.`;
-
-  const samples = [
-    { fileName: 'Tariq_Mahmood_CV.pdf', text: `TARIQ MAHMOOD — Principal Cloud & AI Solutions Architect (Karachi)
-Experience: 12 years in enterprise cloud architecture, digital transformation, and advisory leadership.
-Current Role: Principal Cloud Architect at Systems & Cloud Advisory Ltd (2020 - Present).
-Summary: Lead enterprise AWS and Azure modernisation programs for 6 Tier-1 banks and telecom operators. Designed enterprise Generative AI retrieval platforms and cloud landing zones using Terraform, Kubernetes (EKS/AKS), Python, and DevSecOps pipelines. Manage 18 solutions architects and engineers; led technical RFP wins worth $14M+.
-Previous: Senior Solutions Architect at Nexus Digital Technologies (2016 - 2020). Architected core banking microservices migration on AWS and hybrid cloud governance frameworks.
-Previous: Cloud Infrastructure Engineer at FinTech Global Services (2014 - 2016).
-Education & Certifications: M.Sc. Computer Science (NUST); AWS Certified Solutions Architect – Professional; Microsoft Certified: Azure Solutions Architect Expert; TOGAF 9.2 Certified; CKA.` },
-    { fileName: 'Ayesha_Siddiqui_CV.pdf', text: `AYESHA SIDDIQUI — Senior Cloud & Platform Engineering Lead
-Experience: 9 years in cloud infrastructure, Kubernetes, and enterprise automation.
-Current Role: Cloud Platform Lead at Horizon Telecom & Digital (2021 - Present).
-Summary: Spearheaded multi-account AWS and Azure cloud migration for 40+ mission-critical workloads. Built Terraform IaC modules, Kubernetes clusters, CI/CD GitOps pipelines, and FinOps cost optimization saving 28% annually. Lead a squad of 9 cloud engineers and partner with enterprise security teams.
-Previous: DevOps & Cloud Specialist at CloudBridge Solutions (2017 - 2021). Implemented containerized microservices, observability stacks, and automated disaster recovery.
-Education & Certifications: B.Sc. Software Engineering (FAST-NUCES); AWS Certified Solutions Architect Associate; Certified Kubernetes Administrator (CKA).` },
-    { fileName: 'Zainab_Raza_CV.pdf', text: `ZAINAB RAZA — Chief Technology Officer & Former Global VP Engineering
-Experience: 21 years across global enterprise IT strategy, M&A technology integration, and cloud engineering.
-Current Role: Chief Technology Officer (CTO) at Apex Financial Holdings (2018 - Present).
-Summary: Executive P&L and technology strategy owner for a 450-person engineering and IT organization across MENA and South Asia. Directed multi-year cloud transformation, board-level cybersecurity governance, and enterprise AI strategy.
-Previous: Vice President of Enterprise Architecture at EuroBank Group London (2011 - 2018).
-Previous: Enterprise Architect at Global Consulting Partners (2005 - 2011).
-Education & Certifications: Ph.D. Distributed Systems (Imperial College London); Executive MBA; TOGAF Certified; CISSP; AWS Solutions Architect Professional.` },
-    { fileName: 'Bilal_Ahmed_CV.pdf', text: `BILAL AHMED — Mid-Level Systems & Cloud Administrator
-Experience: 4 years in IT infrastructure support, Linux administration, and basic cloud operations.
-Current Role: Cloud Operations Engineer at Metro Retail Group (2022 - Present).
-Summary: Maintain AWS EC2 instances, S3 buckets, IAM policies, and routine CI/CD deployments. Assist senior architects with monitoring dashboards and incident response.
-Previous: Junior Systems Administrator at DataNet ISP (2021 - 2022). Managed on-premise VMware servers and network backups.
-Education & Certifications: B.Sc. Information Technology; AWS Certified Cloud Practitioner.` },
-    { fileName: 'Hamza_Qureshi_CV.pdf', text: `HAMZA QURESHI — Enterprise Data & Cloud Integration Architect
-Experience: 10 years in enterprise data platforms, Azure cloud architecture, and analytics engineering.
-Current Role: Lead Data & Cloud Architect at Indus Energy Corp (2020 - Present).
-Summary: Architected enterprise Azure data lakehouse, Databricks AI pipelines, Terraform automation, and hybrid cloud integration across 12 business units. Present quarterly architecture roadmaps to executive leadership and mentor 11 engineers.
-Previous: Senior Solutions Consultant at Enterprise Analytics Co. (2016 - 2020). Delivered cloud ERP integrations and API gateways.
-Education & Certifications: M.S. Data Science & Engineering; Microsoft Certified: Azure Solutions Architect Expert.` }
-  ];
-
-  $('jobTitleInput').value = title; state.jdText = jd; $('jdTextInput').value = jd;
-  $('jdCharCount').innerText = `${jd.length.toLocaleString()} chars`;
-  $('jdFileName').innerText = 'Enterprise_Cloud_AI_Architect_JD.pdf'; $('jdFileBadge').classList.remove('hidden');
-  state.uploadedCVs = samples.map((s, idx) => ({ id: 'sample_' + idx, fileName: s.fileName, fileSize: s.text.length, text: s.text, status: 'ready', method: 'sample', quality: { level: 'ok', note: '' }, error: null }));
-  renderCVQueue();
-  showToast('Sample Job Description and 5 candidate CVs loaded.', 'success');
-}
-
-// =========================================================================
-// AI STATUS + SCREENING ORCHESTRATION
-// =========================================================================
+// ... existing code ... -->
 function setAIChip(stateName, detail = '') {
   const chip = $('aiStatusChip'); if (!chip) return;
   const map = {
     checking: ['Checking AI…', 'bg-gray-100 text-pwc-grey border-gray-200'],
     ready: ['AI engine ready', 'bg-emerald-50 text-emerald-800 border-emerald-200'],
-    unconfigured: ['AI not configured — configure GEMINI_API_KEY', 'bg-amber-50 text-amber-800 border-amber-200'],
+    direct: ['AI engine ready (Direct)', 'bg-emerald-50 text-emerald-800 border-emerald-200'],
+    unconfigured: ['AI not configured — click Set API Key', 'bg-amber-50 text-amber-800 border-amber-200'],
     offline: ['AI endpoint unreachable', 'bg-red-50 text-red-800 border-red-200']
   };
   const [label, cls] = map[stateName] || map.checking;
@@ -1015,14 +501,45 @@ function setAIChip(stateName, detail = '') {
   chip.className = `px-2 py-0.5 rounded-full border text-[11px] font-semibold ${cls}`;
 }
 
+function getManualApiKey() {
+  return String(Store.get('gemini_api_key', '') || '').trim();
+}
+
+function promptManualApiKey() {
+  let modal = $('apiKeyModal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'apiKeyModal';
+    modal.className = 'fixed inset-0 bg-pwc-charcoal/70 z-[75] flex items-center justify-center p-4';
+    modal.innerHTML = `<div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between"><h3 class="font-serif text-lg font-bold">Gemini API Key</h3><button type="button" onclick="$('apiKeyModal').remove()" class="text-pwc-grey hover:text-pwc-charcoal p-1">✕</button></div>
+      <p class="text-xs text-pwc-slate leading-relaxed">In Canvas preview, TalentLens automatically uses the built-in runtime key. If you deploy standalone without a backend proxy, paste your Google AI Studio API key below (stored locally in your browser).</p>
+      <input id="manualApiKeyInput" type="password" placeholder="AIzaSy..." value="${esc(getManualApiKey())}" class="w-full px-3.5 py-2.5 rounded-xl border border-pwc-line text-xs font-mono">
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="Store.del('gemini_api_key');$('apiKeyModal').remove();checkAIStatus();" class="px-3.5 py-2 rounded-full border border-pwc-line text-xs font-semibold">Clear Key</button>
+        <button type="button" onclick="Store.set('gemini_api_key', $('manualApiKeyInput').value.trim());$('apiKeyModal').remove();checkAIStatus();showToast('API key saved.', 'success');" class="px-4 py-2 rounded-full bg-pwc-orange text-black font-bold text-xs">Save Key</button>
+      </div>
+    </div>`;
+    document.body.appendChild(modal);
+  }
+}
+
 async function checkAIStatus() {
   setAIChip('checking');
   try {
     const r = await fetch(ANALYZE_ENDPOINT, { method: 'GET' });
-    if (!r.ok) { setAIChip('offline', `HTTP ${r.status}`); return; }
-    const d = await r.json();
-    setAIChip(d.configured ? 'ready' : 'unconfigured', d.model ? `Model: ${d.model}` : '');
-  } catch (e) { setAIChip('offline', 'Run via Cloudflare Pages / Wrangler with GEMINI_API_KEY set.'); }
+    if (r.ok) {
+      const d = await r.json();
+      if (d.configured) {
+        setAIChip('ready', d.model ? `Model: ${d.model}` : '');
+        return;
+      }
+    }
+  } catch (_) {
+    // Backend proxy unavailable (e.g. standalone preview or static host); use direct Gemini API
+  }
+  const customKey = getManualApiKey();
+  setAIChip('direct', customKey ? `Direct Gemini (${DIRECT_GEMINI_MODEL}) with saved key` : `Direct Gemini (${DIRECT_GEMINI_MODEL})`);
 }
 
 async function runRecruitmentAnalysis() {
@@ -1041,13 +558,12 @@ async function runRecruitmentAnalysis() {
   try {
     parsed = await analyzeWithGemini(title, jd, ready, (pct, msg) => { bar.style.width = pct + '%'; st.innerText = msg; });
     engine = 'ai';
-    setAIChip('ready');
   } catch (err) {
     console.error('Gemini API screening failed:', err);
     loader.classList.add('hidden'); loader.classList.remove('flex'); btn.disabled = false;
-    setAIChip(err.status === 503 ? 'unconfigured' : 'offline', err.message || 'AI error');
+    setAIChip(err.status === 400 || err.status === 403 ? 'unconfigured' : 'offline', err.message || 'AI error');
     const detail = err.message || 'Gemini AI screening failed.';
-    showToast(`AI screening failed (${detail}). No screening results were produced.`, 'error');
+    showToast(`AI screening failed (${detail}). Click "Set API Key" if running outside Canvas.`, 'error');
     return;
   }
 
@@ -1131,19 +647,78 @@ async function runRecruitmentAnalysis() {
 }
 
 // =========================================================================
-// GEMINI API CLIENT (calls /api/analyze Cloudflare Pages Function)
+// GEMINI API CLIENT (tries /api/analyze proxy first, then direct Gemini API)
 // =========================================================================
+function sanitizeGeminiSchemaClient(schema) {
+  if (!schema || typeof schema !== 'object') return schema;
+  if (Array.isArray(schema)) return schema.map(sanitizeGeminiSchemaClient);
+  const clean = {};
+  const allowed = new Set(['type', 'format', 'description', 'nullable', 'enum', 'items', 'properties', 'required']);
+  for (const [k, v] of Object.entries(schema)) {
+    if (!allowed.has(k)) continue;
+    if (k === 'type' && typeof v === 'string') clean.type = v.toUpperCase();
+    else if (k === 'properties' && v && typeof v === 'object') {
+      clean.properties = {};
+      for (const [pk, pv] of Object.entries(v)) clean.properties[pk] = sanitizeGeminiSchemaClient(pv);
+    } else if (k === 'items') clean.items = sanitizeGeminiSchemaClient(v);
+    else clean[k] = v;
+  }
+  return clean;
+}
+
+async function fetchWithBackoff(url, options, maxRetries = 3) {
+  let delay = 1000;
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    const res = await fetch(url, options);
+    if (res.status !== 429 && res.status !== 503) return res;
+    if (attempt === maxRetries) return res;
+    await new Promise(r => setTimeout(r, delay));
+    delay *= 2;
+  }
+}
+
 async function callAnalyzeAPI(payload) {
-  const res = await fetch(ANALYZE_ENDPOINT, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
+  // 1. Try server-side proxy (/api/analyze) if deployed on Cloudflare Pages / Vercel
+  try {
+    const proxyRes = await fetch(ANALYZE_ENDPOINT, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const proxyText = await proxyRes.text();
+    let proxyData = null; try { proxyData = JSON.parse(proxyText); } catch (_) {}
+    if (proxyRes.ok && proxyData && proxyData.candidates) {
+      setAIChip('ready');
+      return proxyData;
+    }
+  } catch (_) {
+    // Proxy not present; fall back to direct browser call
+  }
+
+  // 2. Direct Gemini API call (uses saved key or runtime-injected key when empty string)
+  const apiKey = getManualApiKey();
+  const directUrl = `${DIRECT_GEMINI_BASE}/${encodeURIComponent(DIRECT_GEMINI_MODEL)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const cleanPayload = {
+    contents: payload.contents,
+    generationConfig: { ...(payload.generationConfig || {}) }
+  };
+  if (cleanPayload.generationConfig.responseSchema) {
+    cleanPayload.generationConfig.responseSchema = sanitizeGeminiSchemaClient(cleanPayload.generationConfig.responseSchema);
+  }
+  if (payload.systemInstruction) cleanPayload.systemInstruction = payload.systemInstruction;
+
+  const res = await fetchWithBackoff(directUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(cleanPayload)
   });
   const text = await res.text();
-  let data = null; try { data = JSON.parse(text); } catch (_) { /* non-JSON */ }
+  let data = null; try { data = JSON.parse(text); } catch (_) {}
   if (!res.ok) {
-    const err = new Error((data && data.error) || text.slice(0, 200) || `HTTP ${res.status}`);
-    err.status = res.status; throw err;
+    const err = new Error((data && data.error && data.error.message) || (data && data.error) || text.slice(0, 200) || `HTTP ${res.status}`);
+    err.status = res.status;
+    throw err;
   }
+  setAIChip('direct');
   return data;
 }
 
