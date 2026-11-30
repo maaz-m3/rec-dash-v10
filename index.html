@@ -1078,354 +1078,354 @@ function classifyEmploymentLine(rawLine) {
   return { roleTitle, companyName, location, dateInfo, remainder };
 }
 
-function mergeWorkHistoryRecords(existingRecords, text) {
-  const lines = normalizeCVText(text).split('\n').map(l => l.trim()).filter(Boolean);
-  const expStart = lines.findIndex(l => l.length <= 55 && EXP_HEAD_RE.test(headNorm(l)));
-  const expEnd = expStart >= 0 ? lines.findIndex((l, idx) => idx > expStart && l.length <= 45 && OTHER_SECTION_RE.test(headNorm(l))) : -1;
-  const scope = expStart >= 0 ? lines.slice(expStart + 1, expEnd >= 0 ? expEnd : lines.length) : lines;
+// =========================================================================
+// CORE RUNTIME HELPERS, STATE, STORAGE, FILE PARSING & INITIALIZATION
+// =========================================================================
+const MAX_BENCH = 8;
+const SERIES_COLORS = ['#FD5108', '#0284C7', '#059669', '#7C3AED', '#DB2777', '#D97706', '#0D9488', '#4F46E5'];
+const SERIES_POINTS = ['circle', 'triangle', 'rectRot', 'star', 'rect', 'crossRot', 'dash', 'line'];
+const DIMENSIONS = [
+  { key: 'domain', label: 'Domain & technical skills', basis: 'technical skills, domain knowledge, tools/systems, and industry alignment' },
+  { key: 'responsibility', label: 'Role & responsibility fit', basis: 'previous responsibilities, role similarity, deliverables, and JD alignment' },
+  { key: 'leadership', label: 'Leadership & ownership', basis: 'team leadership, stakeholder management, decision-making, and ownership' },
+  { key: 'delivery', label: 'Execution & impact', basis: 'completed initiatives, operational delivery, outcomes, and scope complexity' },
+  { key: 'qualification', label: 'Education & credentials', basis: 'degrees, certifications, professional memberships, and JD qualification level' }
+];
+const DATE_RANGE_RE = /((?:(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?,?\s*(?:'|’)?(?:19|20)\d{2}|(?:0?[1-9]|1[0-2])[\/\-](?:19|20)\d{2}|(?:19|20)\d{2}))\s*(?:[-–—]|\bto\b|\buntil\b|\bthrough\b)\s*((?:(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?,?\s*(?:'|’)?(?:19|20)\d{2}|(?:0?[1-9]|1[0-2])[\/\-](?:19|20)\d{2}|(?:19|20)\d{2}|present|current|now|till date|to date|ongoing))/i;
+const MONTH_PAT = '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\.?,?\\s*(?:\'|’)?';
+const LOC_TAIL = /,\s*(?:karachi|lahore|islamabad|rawalpindi|faisalabad|multan|peshawar|quetta|pakistan|dubai|uae|london|uk|usa|remote|hybrid)\b.*$/i;
+const TITLE_RE = /\b(chief|vp|vice president|head|director|manager|lead|senior|sr\.?|junior|jr\.?|architect|engineer|developer|analyst|consultant|specialist|coordinator|officer|administrator|executive|associate|advisor|partner|principal|superintendent|supervisor|professor|lecturer|dean|accountant|auditor|economist|scientist|researcher|designer|planner|strategist|controller|treasurer|counsel|advocate)\b/i;
+const EXP_HEAD_RE = /^(?:work|employment|career|professional|relevant)\s+(?:history|experience|background|record)|^(?:experience|employment history|work experience)$/i;
 
-  const records = [];
-  let currentEmployer = '';
-  let currentLocation = '';
-  let active = null;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+const clamp = (n, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, Number.isFinite(n) ? n : lo));
+const fmtPKR = n => n == null || !Number.isFinite(Number(n)) ? '—' : 'PKR ' + Math.round(Number(n)).toLocaleString('en-US');
+const fmtSigned = n => n == null || !Number.isFinite(Number(n)) ? '—' : (n > 0 ? '+' : '') + Number(n).toFixed(1) + '%';
 
-  const flush = () => {
-    if (!active) return;
-    if (active.roleTitle || active.companyName) {
-      if (!active.companyName && currentEmployer) active.companyName = currentEmployer;
-      if (!active.location && currentLocation) active.location = currentLocation;
-      active.keySummary = active.responsibilities[0] || active.keySummary || '';
-      records.push(active);
-    }
-    active = null;
+const Store = {
+  get(k, fb = null) {
+    try { const raw = localStorage.getItem('tl:' + k); return raw == null ? fb : JSON.parse(raw); } catch (_) { return fb; }
+  },
+  set(k, v) {
+    try { localStorage.setItem('tl:' + k, JSON.stringify(v)); } catch (_) {}
+  },
+  del(k) {
+    try { localStorage.removeItem('tl:' + k); } catch (_) {}
+  }
+};
+
+function makeJobId(title, jd) {
+  const base = `${title || ''}|${(jd || '').slice(0, 160)}`;
+  let h = 2166136261;
+  for (let i = 0; i < base.length; i++) { h ^= base.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return 'job_' + (h >>> 0).toString(36);
+}
+
+function makeCandId(cv) {
+  const base = `${cv.fileName || ''}|${(cv.text || '').slice(0, 120)}`;
+  let h = 0;
+  for (let i = 0; i < base.length; i++) h = ((h << 5) - h + base.charCodeAt(i)) | 0;
+  return 'cand_' + Math.abs(h).toString(36) + '_' + String(cv.fileName || 'cv').replace(/[^a-z0-9]/gi, '').slice(0, 10);
+}
+
+const state = {
+  tab: 'intake',
+  reportTab: 'overview',
+  activeFilter: 'ALL',
+  role: 'recruiter',
+  jobId: 'job_default',
+  jdText: '',
+  uploadedCVs: [],
+  analysisResult: null,
+  assessId: null,
+  assessTab: 'overview',
+  cbaId: null,
+  bench: { selected: [] },
+  fin: { selected: [] },
+  charts: {}
+};
+
+const cands = () => (state.analysisResult && Array.isArray(state.analysisResult.candidates)) ? state.analysisResult.candidates : [];
+const candById = id => cands().find(c => c.id === id) || null;
+
+function cleanLine(s) {
+  return String(s || '').replace(/^[•▪●◦·*\-–—\s]+/, '').replace(/\s+/g, ' ').trim();
+}
+function headNorm(s) {
+  return cleanLine(s).replace(/[:\-–—]+$/, '').trim().toLowerCase();
+}
+function normalizeCVText(t) {
+  return String(t || '').replace(/\r\n?/g, '\n').replace(/\u00a0/g, ' ').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+}
+function extractName(cv, lines) {
+  for (const l of (lines || []).slice(0, 8)) {
+    const c = cleanLine(l);
+    if (!c || c.length > 55 || /@|http|curriculum vitae|resume|cv\b|phone|tel|mobile|address|linkedin/i.test(c)) continue;
+    if (/^[A-Z][A-Za-z.'-]+(?:\s+[A-Z][A-Za-z.'-]+){1,4}$/.test(c)) return c;
+  }
+  return String(cv?.fileName || 'Candidate').replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').trim() || 'Candidate';
+}
+function validateCandidate(c, cv) {
+  const checks = [];
+  if (!c.workHistory || !c.workHistory.length) checks.push('No structured work history roles were detected.');
+  if (c.ageInfo?.age != null && (c.ageInfo.age < 16 || c.ageInfo.age > 75)) checks.push('Extracted age falls outside typical working range.');
+  c.checks = checks;
+}
+
+function showToast(msg, type = 'info') {
+  const host = $('toastContainer'); if (!host) return;
+  const tones = {
+    success: 'bg-emerald-900 text-white border-emerald-700',
+    warning: 'bg-amber-900 text-white border-amber-700',
+    error: 'bg-red-900 text-white border-red-700',
+    info: 'bg-[#1f1f1f] text-white border-[#383838]'
   };
+  const el = document.createElement('div');
+  el.className = `px-4 py-3 rounded-2xl border shadow-xl text-xs font-medium pointer-events-auto transition-opacity duration-300 ${tones[type] || tones.info}`;
+  el.textContent = msg;
+  host.appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 320); }, 4200);
+}
 
-  for (let i = 0; i < scope.length; i++) {
-    const raw = scope[i];
-    const line = cleanLine(raw);
-    if (!line || line.length < 2) continue;
-    if (expStart < 0 && OTHER_SECTION_RE.test(headNorm(line))) { flush(); continue; }
-
-    // Inline sentence form: "Worked/Served as <Role> at <Employer> (2019 - 2022)"
-    const inlineMatch = line.match(/\b(?:worked|served|appointed|employed|joined)\s+as\s+([^,.;()\n]{3,70}?)\s+(?:at|with|in|for)\s+([^,.;()\n]{2,75})/i);
-    if (inlineMatch) {
-      flush();
-      const d = extractDateExpression(line);
-      records.push({
-        companyName: inlineMatch[2].replace(LOC_TAIL, '').trim() || null,
-        roleTitle: inlineMatch[1].trim() || null,
-        department: null,
-        location: null,
-        startDate: d?.startDate || null,
-        endDate: d?.endDate || null,
-        tenure: d?.tenure || null,
-        isCurrent: Boolean(d?.isCurrent),
-        responsibilities: [line],
-        keySummary: line,
-        sourceEvidence: line
-      });
-      continue;
-    }
-
-    const isBullet = /^[•▪●◦·*\-–]\s+/.test(raw);
-    const info = classifyEmploymentLine(line);
-    const looksNarrative = isBullet || ROLE_VERB_START_RE.test(line) || (line.split(/\s+/).length > 14 && !info.dateInfo && !info.roleTitle && !info.companyName);
-
-    if (looksNarrative) {
-      if (active) active.responsibilities.push(line);
-      continue;
-    }
-
-    // Standalone employer header before multiple promoted roles
-    if (info.companyName && !info.roleTitle && !info.dateInfo) {
-      flush();
-      currentEmployer = info.companyName;
-      if (info.location) currentLocation = info.location;
-      continue;
-    }
-
-    // New role or dated appointment header
-    if (info.roleTitle || (info.dateInfo && (info.companyName || currentEmployer || (active && active.roleTitle)))) {
-      if (active && !active.tenure && info.dateInfo && !info.roleTitle && !info.companyName) {
-        active.startDate = info.dateInfo.startDate;
-        active.endDate = info.dateInfo.endDate;
-        active.tenure = info.dateInfo.tenure;
-        active.isCurrent = info.dateInfo.isCurrent;
-        continue;
-      }
-      if (active && !active.companyName && info.companyName && !info.roleTitle && !info.dateInfo) {
-        active.companyName = info.companyName;
-        continue;
-      }
-      flush();
-      if (info.companyName) currentEmployer = info.companyName;
-      if (info.location) currentLocation = info.location;
-      active = {
-        companyName: info.companyName || currentEmployer || null,
-        roleTitle: info.roleTitle || null,
-        department: null,
-        location: info.location || currentLocation || null,
-        startDate: info.dateInfo?.startDate || null,
-        endDate: info.dateInfo?.endDate || null,
-        tenure: info.dateInfo?.tenure || null,
-        isCurrent: Boolean(info.dateInfo?.isCurrent),
-        responsibilities: [],
-        keySummary: '',
-        sourceEvidence: line
-      };
-      continue;
-    }
-
-    if (active) active.responsibilities.push(line);
+function switchTab(tabId) {
+  const gated = ['assessment', 'summary', 'cba', 'reports'];
+  if (gated.includes(tabId) && !state.analysisResult) {
+    showToast('Run a screening first to open candidate assessments, summaries and reports.', 'info');
+    return;
   }
-  flush();
-
-  const merged = [];
-  const seen = new Set();
-  const normKey = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-  [...(Array.isArray(existingRecords) ? existingRecords : []), ...records].forEach(item => {
-    if (!item || typeof item !== 'object') return;
-    const roleTitle = String(item.roleTitle || item.jobTitle || '').trim();
-    const companyName = String(item.companyName || item.employer || '').trim();
-    const tenure = String(item.tenure || [item.startDate, item.endDate].filter(Boolean).join(' – ')).trim();
-    if (!roleTitle && !companyName) return;
-    const key = `${normKey(companyName)}|${normKey(roleTitle)}|${normKey(tenure)}`;
-    if (seen.has(key)) return;
-    // Skip partial local duplicate when AI already extracted a fuller record with the same tenure + role or employer
-    const isDuplicatePartial = merged.some(m => {
-      const sameTenure = normKey(m.tenure) && normKey(m.tenure) === normKey(tenure);
-      if (!sameTenure) return false;
-      const sameRole = normKey(m.roleTitle) && normKey(m.roleTitle) === normKey(roleTitle);
-      const sameCo = normKey(m.companyName) && normKey(m.companyName) === normKey(companyName);
-      return (sameRole && (!companyName || !m.companyName)) || (sameCo && (!roleTitle || !m.roleTitle));
-    });
-    if (isDuplicatePartial) return;
-    seen.add(key);
-    merged.push({
-      ...item,
-      companyName: companyName || null,
-      roleTitle: roleTitle || null,
-      tenure: tenure || null,
-      responsibilities: Array.isArray(item.responsibilities) ? item.responsibilities : (item.keySummary ? [item.keySummary] : []),
-      keySummary: item.keySummary || (Array.isArray(item.responsibilities) ? item.responsibilities[0] || '' : '')
-    });
+  state.tab = tabId;
+  ['intake', 'assessment', 'summary', 'cba', 'reports'].forEach(id => {
+    const view = $('view-' + id);
+    if (view) view.classList.toggle('hidden', id !== tabId);
+    const btn = $('tab-' + id);
+    if (btn) {
+      const on = id === tabId;
+      btn.classList.toggle('nav-active', on);
+      btn.setAttribute('aria-selected', String(on));
+    }
   });
-  return merged;
+  setPageTitle(tabId);
+  renderSidebarSub();
+  if (tabId === 'assessment') renderAssessment();
+  if (tabId === 'summary') renderHighLevelSummary();
+  if (tabId === 'cba') renderCBATab();
+  if (tabId === 'reports') renderReports();
+  if (window.lucide) lucide.createIcons();
 }
 
-function extractWorkHistory(text) {
-  return mergeWorkHistoryRecords([], text);
-}
-
-// ---- Age extraction (stated or estimated from graduation/career dates, always informational) ----
-function extractAgeInfo(text, wh, edu) {
-  const t = String(text || '');
-  const ageExplicit = t.match(/\b(?:age)\s*[:\-]?\s*(\d{2})\b/i);
-  if (ageExplicit) {
-    const a = +ageExplicit[1];
-    if (a >= 16 && a <= 80) return { age: a, basis: 'stated', detail: 'Explicitly stated in the CV', sourceText: ageExplicit[0].trim(), verified: false };
+// ---- File extraction helpers (TXT, DOCX via mammoth, PDF via pdf.js) ----
+async function extractFileText(file) {
+  const name = (file.name || '').toLowerCase();
+  if (name.endsWith('.docx')) {
+    if (typeof mammoth === 'undefined') throw new Error('DOCX parser not loaded');
+    const ab = await file.arrayBuffer();
+    const res = await mammoth.extractRawText({ arrayBuffer: ab });
+    return normalizeCVText(res.value || '');
   }
-  const dob = t.match(/\b(?:d\.?o\.?b\.?|date of birth|born(?: on)?)\s*[:\-]?\s*([0-3]?\d[\s\/.\-](?:[a-z]{3,9}|[01]?\d)[\s\/.\-](?:19|20)\d{2}|(?:19|20)\d{2}[\s\/.\-][01]?\d[\s\/.\-][0-3]?\d|(?:[a-z]{3,9}\s+)?(?:19|20)\d{2})/i);
-  if (dob) {
-    const yr = dob[1].match(/(19|20)\d{2}/);
-    if (yr) {
-      const a = YEAR_NOW - +yr[0];
-      if (a >= 16 && a <= 80) return { age: a, basis: 'stated', detail: `Calculated from date of birth (${dob[1].trim()})`, sourceText: dob[0].trim(), verified: false };
+  if (name.endsWith('.pdf')) {
+    if (typeof pdfjsLib === 'undefined') throw new Error('PDF parser not loaded');
+    if (pdfjsLib.GlobalWorkerOptions) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+    const ab = await file.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({ data: ab }).promise;
+    const pages = [];
+    for (let p = 1; p <= pdf.numPages; p++) {
+      const page = await pdf.getPage(p);
+      const tc = await page.getTextContent();
+      pages.push(tc.items.map(it => it.str).join(' '));
+    }
+    return normalizeCVText(pages.join('\n\n'));
+  }
+  return normalizeCVText(await file.text());
+}
+
+function updateJDMeta() {
+  const txt = $('jdTextInput')?.value || '';
+  if ($('jdCharCount')) $('jdCharCount').textContent = `${txt.length.toLocaleString()} chars`;
+}
+
+async function handleJDUpload(e) {
+  const f = e.target.files?.[0]; if (!f) return;
+  try {
+    const txt = await extractFileText(f);
+    if (!txt.trim()) { showToast('Could not extract text from the selected JD file.', 'warning'); return; }
+    $('jdTextInput').value = txt;
+    if (!$('jobTitleInput').value.trim()) {
+      $('jobTitleInput').value = f.name.replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').trim();
+    }
+    $('jdFileName').textContent = f.name;
+    $('jdFileBadge').classList.remove('hidden');
+    updateJDMeta();
+    showToast(`Imported JD from ${f.name}.`, 'success');
+  } catch (err) {
+    showToast(`Failed to read JD file: ${err.message || err}`, 'error');
+  } finally {
+    e.target.value = '';
+  }
+}
+
+function clearJD() {
+  if ($('jdFileBadge')) $('jdFileBadge').classList.add('hidden');
+  if ($('jdFileInput')) $('jdFileInput').value = '';
+}
+
+function renderCVQueue() {
+  const list = $('cvQueueList'); if (!list) return;
+  const cvs = state.uploadedCVs;
+  if ($('queuedCountText')) $('queuedCountText').textContent = `${cvs.length} file${cvs.length === 1 ? '' : 's'} ready`;
+  if ($('clearCVsBtn')) $('clearCVsBtn').classList.toggle('hidden', cvs.length === 0);
+  if (!cvs.length) {
+    list.innerHTML = `<div class="text-xs text-pwc-grey py-4 text-center border border-pwc-line rounded-xl bg-pwc-surface">No CVs in queue yet. Upload files or click "Load Sample Inputs".</div>`;
+    return;
+  }
+  list.innerHTML = cvs.map((cv, idx) => `<div class="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border border-pwc-line bg-white text-xs">
+    <div class="min-w-0">
+      <div class="font-semibold truncate">${esc(cv.fileName)}</div>
+      <div class="text-[11px] text-pwc-grey">${cv.text.length.toLocaleString()} chars extracted · Ready</div>
+    </div>
+    <button type="button" onclick="removeCV(${idx})" class="text-pwc-burgundy font-semibold hover:underline shrink-0">Remove</button>
+  </div>`).join('');
+}
+
+function removeCV(idx) {
+  state.uploadedCVs.splice(idx, 1);
+  renderCVQueue();
+}
+
+function clearAllCVs() {
+  state.uploadedCVs = [];
+  renderCVQueue();
+}
+
+async function handleCVFiles(fileList) {
+  const files = Array.from(fileList || []); if (!files.length) return;
+  let added = 0, skipped = 0;
+  for (const f of files) {
+    if (state.uploadedCVs.some(x => x.fileName.toLowerCase() === f.name.toLowerCase())) { skipped++; continue; }
+    try {
+      const text = await extractFileText(f);
+      if (text.trim().length < 20) { showToast(`Skipped ${f.name}: too little readable text.`, 'warning'); continue; }
+      state.uploadedCVs.push({ fileName: f.name, text, status: 'ready' });
+      added++;
+    } catch (err) {
+      showToast(`Could not parse ${f.name}: ${err.message || err}`, 'error');
     }
   }
-  return { age: null, basis: 'unavailable', detail: 'Age not explicitly stated in CV (age estimation disabled)', sourceText: '', verified: false };
+  if ($('cvFileInput')) $('cvFileInput').value = '';
+  renderCVQueue();
+  if (added) showToast(`Added ${added} CV${added > 1 ? 's' : ''}${skipped ? ` (${skipped} duplicate skipped)` : ''}.`, 'success');
 }
 
-function enrichCandidate(c, cv) {
-  const text = (cv && cv.text) ? cv.text : (c.cvText || '');
-  c.workHistory = mergeWorkHistoryRecords(Array.isArray(c.workHistory) ? c.workHistory : [], text);
-  c.expSummary = computeExperienceSummary(c.workHistory);
-  if (c.expSummary.datedCount >= 1 && c.expSummary.totalYears > 0) {
-    c.yearsExperience = c.expSummary.totalYears;
-  }
-  const latest = c.workHistory.find(w => w.ongoing || /present|current/i.test(w.tenure || '')) || c.workHistory[0];
-  if (latest) {
-    if (!c.currentRole || /not stated/i.test(c.currentRole)) c.currentRole = latest.roleTitle || c.currentRole;
-    if (!c.currentCompany || /not stated/i.test(c.currentCompany)) c.currentCompany = latest.companyName || c.currentCompany;
-  }
-  if (!c.ageInfo || c.ageInfo.basis !== 'stated' || !c.ageInfo.age) {
-    c.ageInfo = extractAgeInfo(text, c.workHistory, c.education);
-  }
-  validateCandidate(c, cv || { text, fileName: c.fileName });
-  return c;
+function loadSampleInputs() {
+  $('jobTitleInput').value = 'Senior Cloud & Data Solutions Lead (Karachi)';
+  $('jdTextInput').value = `We are looking for a Senior Cloud & Data Solutions Lead based in Karachi to architect cloud data platforms, lead cross-functional engineering teams, and drive enterprise analytics delivery across financial and commercial operations.
+
+Key Responsibilities:
+- Design and govern scalable cloud data architectures (AWS / Azure / Snowflake / BigQuery) and ETL/ELT pipelines.
+- Partner with business stakeholders and finance/risk leaders to translate operational needs into production analytics.
+- Lead and mentor a team of 6–10 data engineers and analytics specialists.
+- Deliver end-to-end platform migrations, data governance frameworks, and measurable cost/latency improvements.
+
+Requirements:
+- 6+ years of experience in data engineering, cloud architecture, or enterprise analytics.
+- Bachelor's or Master's degree in Computer Science, Software Engineering, Data Science, or quantitative discipline.`;
+
+  const samples = [
+    {
+      fileName: 'Bilal_Ahmed_CV.txt',
+      text: `Bilal Ahmed
+Karachi, Pakistan | Age: 34
+
+SUMMARY
+Senior Data & Cloud Architect with 8 years of experience building cloud data warehouses, streaming pipelines, and analytics platforms for banking and telecom enterprises.
+
+WORK EXPERIENCE
+Lead Data Architect — Habib Commercial Bank, Karachi (Jan 2022 – Present)
+- Architected enterprise cloud lakehouse on AWS and Snowflake serving risk, treasury, and retail analytics.
+- Led a team of 8 data engineers and BI developers; reduced batch processing time by 45%.
+- Established data quality governance, lineage tracking, and cloud cost controls.
+
+Senior Data Engineer — Jazz Digital Services, Karachi (Mar 2019 – Dec 2021)
+- Built real-time event pipelines using Kafka, Spark, and Airflow processing 40M+ daily events.
+- Collaborated with product and commercial leads on churn and revenue attribution models.
+
+Data Engineer — Systems Limited, Karachi (Jul 2018 – Feb 2019)
+- Developed ETL workflows and SQL data marts for corporate clients.
+
+EDUCATION
+MS in Data Science — FAST NUCES, Karachi (2018)
+BS in Computer Science — NED University, Karachi (2016)`
+    },
+    {
+      fileName: 'Sana_Tariq_CV.txt',
+      text: `Sana Tariq
+Lahore, Pakistan
+
+PROFILE
+Analytics & BI Specialist with 5 years of experience in SQL, Python, dbt, and executive reporting.
+
+EXPERIENCE
+Senior BI & Analytics Specialist — Packages Group, Lahore (Feb 2023 – Present)
+- Built financial and supply chain dashboards in Power BI and SQL over cloud warehouse tables.
+- Partnered with commercial planners to automate monthly variance reporting.
+
+Data Analyst — Careem / Enterprise Operations, Lahore (Jun 2021 – Jan 2023)
+- Created Python and SQL analytical datasets supporting regional operations and pricing.
+
+EDUCATION
+BSc (Hons) in Information Technology — LUMS, Lahore (2021)`
+    },
+    {
+      fileName: 'Kamran_Siddiqui_CV.txt',
+      text: `Kamran Siddiqui
+Karachi, Pakistan
+
+EXPERIENCE
+VP Enterprise Technology & Cloud Transformation — Apex Financial Holdings, Karachi (2014 – Present)
+- Directed 35+ engineers and architects across core banking modernization, cloud migration, and enterprise data strategy.
+- Owned multi-million-dollar technology budgets and board-level risk committees.
+
+EDUCATION
+MBA — IBA Karachi
+BE Computer Systems — Mehran University`
+    }
+  ];
+
+  state.uploadedCVs = samples.map(s => ({ fileName: s.fileName, text: normalizeCVText(s.text), status: 'ready' }));
+  updateJDMeta();
+  renderCVQueue();
+  showToast('Loaded sample Job Description and 3 candidate CVs.', 'success');
 }
 
-// =========================================================================
-// WEIGHTS + SCORING + RANKING
-// =========================================================================
-function getWeights() {
-  const d = {}; DIMENSIONS.forEach(x => d[x.key] = 20);
-  const s = Store.get('weights:' + state.jobId);
-  if (!s) return d;
-  const sum = DIMENSIONS.reduce((a, x) => a + (Number(s[x.key]) || 0), 0);
-  return sum === 100 ? s : d;
-}
-function saveWeights(w) { Store.set('weights:' + state.jobId, w); recomputeAllScores(); }
-
-function computeWeightedScore(c) {
-  const w = getWeights(); let num = 0, den = 0;
-  DIMENSIONS.forEach(d => { const s = c.dimensionScores[d.key]?.score; if (s !== null && s !== undefined && Number.isFinite(s)) { num += s * w[d.key]; den += w[d.key]; } });
-  return den ? Math.round(num / den) : (c.aiOverallFitScore || 0);
-}
-function recomputeAllScores() {
-  cands().forEach(c => { c.overallFitScore = computeWeightedScore(c); });
-  cands().sort((a, b) => b.overallFitScore - a.overallFitScore);
-}
-
-// =========================================================================
-// AGE CRITERIA (optional, default off) + ELIGIBILITY STATUS + OVERRIDE
-// =========================================================================
-function getAgeCrit() { return Store.get('agecrit:' + state.jobId) || { enabled: false, min: null, max: null }; }
-function saveAgeCrit(v) { Store.set('agecrit:' + state.jobId, v); }
-function getGradAge() { return 22; }
-function onGradAgeChange() {
-  const m = $('gradAgeMsg');
-  if (m) m.textContent = 'Age is not estimated from education or employment history. Explicit CV statements are shown as self-reported and require independent verification.';
-}
-function loadAgeCritUI() {
-  const v = getAgeCrit();
-  if ($('ageCritEnabled')) { $('ageCritEnabled').checked = false; $('ageCritEnabled').disabled = true; }
-  if ($('ageMin')) { $('ageMin').value = v.min ?? ''; $('ageMin').disabled = true; }
-  if ($('ageMax')) { $('ageMax').value = v.max ?? ''; $('ageMax').disabled = true; }
-  if ($('gradAge')) { $('gradAge').value = 22; $('gradAge').disabled = true; }
-  onAgeCritChange(); onGradAgeChange();
-}
-function onAgeCritChange() {
-  const msg = $('ageCritMsg');
-  if (msg) { msg.textContent = 'Age criteria are disabled. Explicit age/DOB statements are informational only and never used for screening.'; msg.className = 'text-xs mt-2 text-pwc-grey'; }
-}
-
-function getEligOverride(id) { return Store.get(`elig:${state.jobId}:${id}`); }
-function setEligOverride(id, decision, note) {
-  if (!decision) Store.del(`elig:${state.jobId}:${id}`);
-  else Store.set(`elig:${state.jobId}:${id}`, { decision, note: String(note || '').trim(), ts: new Date().toISOString() });
-  refreshAfterChange();
-}
-
-function getAgeVerified(id) { return !!Store.get(`agever:${state.jobId}:${id}`); }
-function setAgeVerified(id, val) {
-  if (val) Store.set(`agever:${state.jobId}:${id}`, true); else Store.del(`agever:${state.jobId}:${id}`);
-  refreshAfterChange();
-}
-
-function getExperienceCriteria() {
-  const totalMin = Number($('expTotalMin')?.value);
-  const relevantMin = Number($('expRelevantMin')?.value);
-  const preferredMin = Number($('expPreferredMin')?.value);
-  const preferredTitles = String($('preferredRoleTitles')?.value || '').split(',').map(s => s.trim()).filter(Boolean);
-  return {
-    totalMin: Number.isFinite(totalMin) && totalMin > 0 ? totalMin : null,
-    relevantMin: Number.isFinite(relevantMin) && relevantMin > 0 ? relevantMin : null,
-    preferredMin: Number.isFinite(preferredMin) && preferredMin > 0 ? preferredMin : null,
-    preferredTitles
-  };
-}
-
-function computeCandidateExperienceBreakdown(c) {
-  const wh = Array.isArray(c.workHistory) ? c.workHistory : [];
-  const totalYears = Number.isFinite(Number(c.yearsExperience)) ? Number(c.yearsExperience) : 0;
-  const crit = getExperienceCriteria();
-  const jdTitle = String($('jobTitleInput')?.value || state.analysisResult?.jobTitle || '').toLowerCase();
-  const jdTokens = new Set((jdTitle + ' ' + String(state.jdText || '').slice(0, 1200).toLowerCase()).match(/\b[a-z]{4,}\b/g) || []);
-  const prefList = crit.preferredTitles.map(t => t.toLowerCase());
-  const effectivePref = prefList.length ? prefList : (jdTitle ? [jdTitle] : []);
-  let relMonths = 0, prefMonths = 0;
-  wh.forEach(w => {
-    const r = parseTenureRange(w.tenure);
-    const m = r ? Math.max(1, r.end - r.start + 1) : (w.months || 0);
-    if (!m) return;
-    const role = String(w.roleTitle || '').toLowerCase();
-    const sum = String(w.keySummary || '').toLowerCase();
-    const roleTokens = (role + ' ' + sum).match(/\b[a-z]{4,}\b/g) || [];
-    const overlap = roleTokens.filter(t => jdTokens.has(t)).length;
-    if (overlap >= 2 || (jdTitle && role.includes(jdTitle))) relMonths += m;
-    if (effectivePref.some(pt => pt && (role.includes(pt) || pt.split(/\s+/).filter(x => x.length > 3).every(x => role.includes(x))))) prefMonths += m;
+function initDragAndDrop() {
+  const zone = $('cvDropZone'); if (!zone) return;
+  ['dragenter', 'dragover'].forEach(ev => zone.addEventListener(ev, e => {
+    e.preventDefault(); zone.classList.add('border-pwc-orange', 'bg-orange-50/40');
+  }));
+  ['dragleave', 'drop'].forEach(ev => zone.addEventListener(ev, e => {
+    e.preventDefault(); zone.classList.remove('border-pwc-orange', 'bg-orange-50/40');
+  }));
+  zone.addEventListener('drop', e => {
+    const files = e.dataTransfer?.files;
+    if (files && files.length) handleCVFiles(files);
   });
-  const relevantYears = relMonths ? Math.round((relMonths / 12) * 10) / 10 : Math.round(totalYears * ((c.dimensionScores?.responsibility?.score || 60) / 100) * 10) / 10;
-  const preferredYears = Math.round((prefMonths / 12) * 10) / 10;
-  return { totalYears, relevantYears, preferredYears, crit };
 }
 
-function effectiveEligibility(c) {
-  const ov = getEligOverride(c.id);
-  const exp = computeCandidateExperienceBreakdown(c);
-  const missing = (c.mandatoryChecks || []).filter(m => m.status === 'Missing');
-  const partial = (c.mandatoryChecks || []).filter(m => m.status === 'Partial');
-  const expReasons = [];
-  if (exp.crit.totalMin != null && exp.totalYears < exp.crit.totalMin) expReasons.push(`Total experience ${exp.totalYears} yrs is below required ${exp.crit.totalMin} yrs`);
-  if (exp.crit.relevantMin != null && exp.relevantYears < exp.crit.relevantMin) expReasons.push(`Relevant experience ${exp.relevantYears} yrs is below required ${exp.crit.relevantMin} yrs`);
-  if (exp.crit.preferredMin != null && exp.preferredYears < exp.crit.preferredMin) expReasons.push(`Preferred-role experience ${exp.preferredYears} yrs is below required ${exp.crit.preferredMin} yrs`);
-
-  if (ov && ov.decision) {
-    const map = { eligible: 'Eligible', ineligible: 'Ineligible', pending: 'Pending Review' };
-    return { status: map[ov.decision] || 'Pending Review', source: 'Recruiter decision', override: true, reason: ov.note || 'Confirmed by recruiter.', exp };
-  }
-  if (expReasons.length) return { status: 'Ineligible', source: 'Experience criteria', override: false, reason: expReasons.join('; '), exp };
-  if (missing.length) return { status: 'Ineligible', source: 'Mandatory requirements', override: false, reason: 'Missing: ' + missing.map(m => m.requirement).join('; '), exp };
-  if (partial.length || c.qualificationStatus === 'Under-Qualified') {
-    const why = partial.length ? 'Partial evidence on: ' + partial.map(m => m.requirement).join('; ') : 'Ranked under-qualified against JD scope';
-    return { status: 'Pending Review', source: 'Automated screening', override: false, reason: why, exp };
-  }
-  return { status: 'Eligible', source: 'Automated screening', override: false, reason: 'Mandatory requirements met and experience criteria satisfied.', exp };
-}
-
-function ageVerificationState(c) {
-  const a = c.ageInfo || { age: null, basis: 'unavailable' };
-  const verified = getAgeVerified(c.id);
-  if (a.age == null || a.basis === 'unavailable') return { label: 'Not stated in CV', badge: 'bg-gray-100 text-pwc-grey border-gray-200', needsVerify: false };
-  if (verified) return { label: `Self-reported age ${a.age} (Verified)`, badge: 'bg-emerald-50 text-emerald-800 border-emerald-200', needsVerify: false };
-  return { label: `Self-reported age ${a.age} (Unverified)`, badge: 'bg-amber-50 text-amber-800 border-amber-200', needsVerify: true };
-}
-
-function eligBadge(status) {
-  if (status === 'Eligible') return 'bg-emerald-50 text-emerald-800 border-emerald-200';
-  if (status === 'Ineligible') return 'bg-red-50 text-red-800 border-red-200';
-  return 'bg-amber-50 text-amber-800 border-amber-200';
-}
-
-function refreshAfterChange() {
-  if (!state.analysisResult) return;
-  if (state.tab === 'assessment') renderAssessment();
-  if (state.tab === 'summary') renderHighLevelSummary();
-  if (state.tab === 'cba') renderCBATab();
-  if (state.tab === 'reports') renderReports();
+document.addEventListener('DOMContentLoaded', () => {
+  $('jdTextInput')?.addEventListener('input', updateJDMeta);
+  updateJDMeta();
+  renderCVQueue();
+  loadAgeCritUI();
+  initDragAndDrop();
+  checkAIStatus();
   renderSidebarState();
-}
-
-function tierBadge(t) {
-  if (t === 'Optimal Fit') return { cls: 'bg-emerald-50 text-emerald-800 border-emerald-200', bar: '#10B981' };
-  if (t === 'Over-Qualified') return { cls: 'bg-amber-50 text-amber-800 border-amber-200', bar: '#EB8C00' };
-  return { cls: 'bg-red-50 text-red-800 border-red-200', bar: '#DB536A' };
-}
-
-function rankedCandidates() {
-  const o = { 'Optimal Fit': 0, 'Over-Qualified': 1, 'Under-Qualified': 2 };
-  return [...cands()].sort((a, b) => (o[a.qualificationStatus] - o[b.qualificationStatus]) || (b.overallFitScore - a.overallFitScore));
-}
-
-function rankRationale(c) {
-  const scored = DIMENSIONS.map(d => ({ l: d.label, s: c.dimensionScores[d.key]?.score })).filter(x => x.s != null).sort((a, b) => b.s - a.s);
-  const top = scored[0], low = scored[scored.length - 1];
-  const miss = (c.mandatoryChecks || []).filter(m => m.status === 'Missing').map(m => m.requirement);
-  const parts = [`${c.qualificationStatus} (${c.overallFitScore}% weighted match).`];
-  if (top) parts.push(`Strongest in ${top.l} (${top.s}%).`);
-  if (low && low !== top && low.s < 70) parts.push(`Lowest in ${low.l} (${low.s}%).`);
-  if (miss.length) parts.push(`Missing mandatory requirement: ${miss.join(', ')}.`);
-  return parts.join(' ');
-}
-
-function renderRankingList() {
-  const host = $('rankingList'); if (!host) return;
-  const eb = $('engineBadge');
-  if (eb && state.analysisResult) {
-    eb.textContent = state.analysisResult.engine === 'ai' ? 'Gemini AI screening' : 'Screening complete';
-    eb.title = state.analysisResult.engineNote || '';
-  }
+  setPageTitle('intake');
+  if (window.lucide) lucide.createIcons();
+});
+// ... existing code ... -->
+function setAIChip(stateName, detail = '') {
   const ef = $('rankEligFilter')?.value || '';
   const af = $('rankAgeFilter')?.value || '';
   const all = rankedCandidates();
