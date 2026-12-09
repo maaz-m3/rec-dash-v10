@@ -2999,8 +2999,8 @@ function evalSkill(c, crit, text) {
 }
 
 // ---------- Apply to every candidate: checks, sector relevance, gates, re-rank ----------
-function applyEligibilityEngine(result, cvs) {
-  const jd = ($('jdTextInput') && $('jdTextInput').value) || '', crit = parseJDCriteria(jd); if (!crit.length) return;
+function applyEligibilityEngine(result, cvs, ctx0) {
+  const jd = ($('jdTextInput') && $('jdTextInput').value) || '', crit = parseJDCriteria(jd); if (!crit.length) return; const ctx = { ...(ctx0 || {}), jobTitle: result.roleTitle || '' }; try { ctx.idf = buildIdf(cvs, jdResponsibilities(jd, ctx0)); } catch (e) { ctx.idf = null; }
   result.mandatoryRequirements = crit.filter(x => x.kind !== 'skill').map(x => x.text);
   result.candidates.forEach(c => {
     const cv = cvs.find(x => x.id === c.id), text = cv ? cv.text : '', tags = roleTags(c, text); c._tags = tags;
@@ -3011,22 +3011,39 @@ function applyEligibilityEngine(result, cvs) {
     // sector relevance = share of dated career time that qualifies for the first domain-specific years criterion
     const dk = checks.findIndex(q => q._k.kind === 'years' && q._k.terms.length);
     const share = dk >= 0 && checks[dk]._r.total ? clamp(checks[dk]._r.months / checks[dk]._r.total, 0, 1) : null;
-    const raw = c.overallFitScore; let fit = share == null ? raw : Math.round(raw * (0.45 + 0.55 * share));
+    const sc = (typeof screenCandidate === 'function') ? screenCandidate(c, crit, tags, jd, ctx, c.mandatoryChecks, text) : null; let raw = c.overallFitScore;
+    if (sc) {
+      const ai = result.engine === 'ai'; raw = ai ? Math.round(0.65 * sc.fit + 0.35 * raw) : sc.fit;
+      c.dims = c.dims.map((d, k) => { const e = sc.dims[k]; if (e.score == null) return d; return ai && d.score != null ? { ...e, score: Math.round(0.65 * e.score + 0.35 * d.score), evidence: [...e.evidence, ...(d.evidence || []).slice(0, 1)] } : e; });
+      c.screen = sc; const lab = k => DIMENSIONS[k].label;
+      c.strengths = sc.dims.map((d, k) => ({ d, k })).filter(x => x.d.score != null && x.d.score >= 70).sort((a, b) => b.d.score - a.d.score).slice(0, 3).map(x => `${lab(x.k)} (${x.d.score}/100): ${x.d.evidence[0]}`);
+      c.gaps = [...sc.dims.map((d, k) => ({ d, k })).filter(x => x.d.score != null && x.d.score < 55).map(x => `${lab(x.k)} (${x.d.score}/100): ${x.d.evidence[0]}`), ...sc.missed.slice(0, 2).map(x => `No evidence for JD responsibility: ${x}`)].slice(0, 5);
+    }
+    let fit = raw;
     const failed = c.mandatoryChecks.filter(m => m.status === 'not_met'), unclear = c.mandatoryChecks.filter(m => m.status === 'unclear');
     if (failed.length) fit = Math.min(fit, 45); else if (unclear.length) fit = Math.min(fit, 89);
+    if (sc && fit >= 90 && (sc.dims[2].score < 70 || sc.dims[0].score < 65)) fit = 89;   // Optimal Fit needs real domain depth AND leadership level
     c.rawFitScore = raw; c.sectorRelevance = share; c.overallFitScore = fit;
     c.qualificationStatus = fit >= 90 ? 'Optimal Fit' : fit >= 50 ? 'Eligible' : 'Ineligible';
     const gate = failed.length ? `Capped at 45%: ${failed.length} mandatory criterion not met.` : unclear.length ? `Capped below Optimal: ${unclear.length} criterion needs verification.` : 'All mandatory criteria met.';
-    c.scoreNote = `Generic competency score ${raw}%${share != null ? ` × sector relevance ${Math.round(share * 100)}% of career` : ''} → ${fit}%. ${gate}`;
+    c.scoreNote = `Evidence-weighted screening score ${raw}%${sc ? ` (${sc.domYears.toFixed(1)} weighted domain yrs; peak role ${sc.peak}; ${sc.covered.length}/${sc.covered.length + sc.missed.length} JD responsibilities evidenced)` : ''} → ${fit}% after eligibility gates. ${gate}`;
     c.qualificationRationale = c.qualificationAnalysisNote = `${c.qualificationStatus}. ${gate} ` + failed.map(m => `Not met: ${m.requirement}`).join(' ');
   });
-  result.candidates.sort((a, b) => b.overallFitScore - a.overallFitScore || b.rawFitScore - a.rawFitScore);
+  result.candidates.sort((a, b) => b.overallFitScore - a.overallFitScore || ((b.screen && b.screen.domYears) || 0) - ((a.screen && a.screen.domYears) || 0) || b.rawFitScore - a.rawFitScore);
   result.candidates.forEach((c, i) => c.rank = i + 1); buildRankings(result.candidates);
+  const L = result.candidates;
+  L.forEach((c, i) => {
+    if (!c.ranking || !c.screen) return; const cmp = [];
+    if (i > 0) { const t = pairText(L[i - 1], c); cmp.push(`Ranked below #${i} ${L[i - 1].name}${t ? ', who ' + t : ''}.`); }
+    if (i < L.length - 1) { const t = pairText(c, L[i + 1]); cmp.push(`${i === 0 ? 'Ranked #1, ahead of' : 'Ranked above'} #${i + 2} ${L[i + 1].name}${t ? ': ' + t : ''}.`); }
+    if (cmp.length) c.ranking.compare = cmp;
+    const s = c.screen; c.ranking.reasons.unshift(`Screening read: peak role ${s.peak}; ${s.domYears.toFixed(1)} weighted domain yrs; ${s.seniorYears.toFixed(1)} yrs at director level or above; ${s.covered.length} of ${s.covered.length + s.missed.length} JD responsibilities evidenced.`);
+  });
   const n = result.candidates.length, ok = result.candidates.filter(c => c.mandatoryChecks.every(m => m.status === 'met')).length, bad = result.candidates.filter(c => c.mandatoryChecks.some(m => m.status === 'not_met')).length, top = result.candidates[0];
   result.executiveSummary = `${top.name} ranks #1 of ${n} (${top.overallFitScore}%, ${top.qualificationStatus}). ${ok} of ${n} meet every mandatory criterion; ${bad} fail at least one.` + (result.engine === 'local' ? ' (Local engine: verify evidence.)' : '');
 }
 const _enrichBase = enrichResult;
-enrichResult = function (result, cvs, ctx) { _enrichBase(result, cvs, ctx); try { applyEligibilityEngine(result, cvs); } catch (e) { console.warn('Eligibility engine failed; keeping base result', e); } };
+enrichResult = function (result, cvs, ctx) { _enrichBase(result, cvs, ctx); try { applyEligibilityEngine(result, cvs, ctx); } catch (e) { console.warn('Eligibility engine failed; keeping base result', e); } };
 
 // Automated eligibility now follows the criteria: any failed criterion = Ineligible, any unclear = Pending, else Eligible.
 autoEligibility = function (c) {
@@ -3044,9 +3061,218 @@ assessEligibility = function (c) {
   const stI = { met: '✓', not_met: '✗', unclear: '?' };
   const ev = c.mandatoryChecks.map(m => `<li><b>${stI[m.status]}</b> ${esc(m.requirement)}<div class="text-pwc-grey">${esc(m.evidence)}</div></li>`).join('');
   const rows = c._tags.map(t => `<tr><td class="py-1 pr-2">${esc(t.e.companyName || '—')}</td><td class="pr-2">${esc(t.e.roleTitle || '—')}</td><td class="pr-2">${esc(SECTOR_LABEL[t.org.sector])}</td><td class="pr-2">${esc(t.org.type)}</td><td>${t.org.source === 'registry' || t.org.source === 'custom' ? 'Recognised' : '<span class="text-amber-700">Unverified</span>'}</td></tr>`).join('');
-  return base + `<div class="glass-card p-6 text-xs space-y-3 mt-6"><h3 class="font-serif text-base font-bold">Criterion evidence</h3><ul class="space-y-2">${ev}</ul>${(c.softChecks || []).length ? `<h3 class="font-serif text-base font-bold pt-2">Knowledge / capability criteria (advisory, never auto-fail)</h3><ul class="space-y-2">${c.softChecks.map(m => `<li><b>${m.status === 'met' ? '✓' : '?'}</b> ${esc(m.requirement)}<div class="text-pwc-grey">${esc(m.evidence)}</div></li>`).join('')}</ul>` : ''}${c.sectorRelevance != null ? `<p>Sector relevance of career: <b>${Math.round(c.sectorRelevance * 100)}%</b> (generic score ${c.rawFitScore}% → ${c.overallFitScore}%)</p>` : ''}<h3 class="font-serif text-base font-bold pt-2">Employer tagging</h3><div class="overflow-x-auto"><table class="w-full text-left"><tr class="text-pwc-grey"><th>Employer</th><th>Role</th><th>Sector</th><th>Type</th><th>Status</th></tr>${rows}</table></div></div>`;
+  return base + `<div class="glass-card p-6 text-xs space-y-3 mt-6"><h3 class="font-serif text-base font-bold">Criterion evidence</h3><ul class="space-y-2">${ev}</ul>${(c.softChecks || []).length ? `<h3 class="font-serif text-base font-bold pt-2">Knowledge / capability criteria (advisory, never auto-fail)</h3><ul class="space-y-2">${c.softChecks.map(m => `<li><b>${m.status === 'met' ? '✓' : '?'}</b> ${esc(m.requirement)}<div class="text-pwc-grey">${esc(m.evidence)}</div></li>`).join('')}</ul>` : ''}${c.sectorRelevance != null ? `<p>Sector relevance of career: <b>${Math.round(c.sectorRelevance * 100)}%</b> (generic score ${c.rawFitScore}% → ${c.overallFitScore}%)</p>` : ''}${c.screen && c.screen.matrix && c.screen.matrix.length ? `<h3 class="font-serif text-base font-bold pt-2">JD responsibility evidence</h3><ul class="space-y-2">${c.screen.matrix.map(x => `<li><b>${x.status === 'covered' ? '✓' : x.status === 'partial' ? '~' : '✗'}</b> ${esc(x.req)}<div class="text-pwc-grey">${x.evidence ? esc(x.who) + ': “' + esc(x.evidence) + '”' : 'No supporting statement found in the CV.'}</div></li>`).join('')}</ul>` : ''}<h3 class="font-serif text-base font-bold pt-2">Employer tagging</h3><div class="overflow-x-auto"><table class="w-full text-left"><tr class="text-pwc-grey"><th>Employer</th><th>Role</th><th>Sector</th><th>Type</th><th>Status</th></tr>${rows}</table></div></div>`;
 };
 </script>
+<script>
+// =========================================================================
+// TALENTLENS: CV PARSER v2 (repair layer around extractWorkHistory / extractEducationRecords)
+// =========================================================================
+const P2_TITLE = /\b(registrar|chairman|chairperson|chair|secretary|commissioner|controller|principal|dean|director|head|chief|manager|officer|lecturer|professor|engineer|analyst|consultant|coordinator|specialist|advis[eo]r|executive|president|deputy|assistant|associate|superintendent|inspector|administrator|supervisor|lead|ceo|cfo|coo|cto|vp|partner|teacher|instructor|trainer|auditor|accountant|developer|architect|member|representative|fellow|intern|trainee|clerk|surveyor|librarian|treasurer|chancellor|vice[- ]chancellor|dg|ddg|chief minister|minister|governor|magistrate|judge|nurse|physician|doctor)\b/i;
+const P2_ORG = /\b(board|commission|authority|university|college|school|institute|ministry|department|division|directorate|secretariat|council|bank|limited|ltd|pvt|inc|corporation|company|group|foundation|trust|agency|organi[sz]ation|association|hospital|bureau|office|academy|centre|center|fund|government|govt|nations|bpsc|fpsc|undp|unicef|unesco)\b/i;
+const P2_STRONG_ORG = /\b(board|commission|university|college|ministry|department|bank|limited|ltd|authority|council|company|foundation|institute|school|hospital|corporation|secretariat|directorate|agency|nations)\b/i;
+const P2_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function p2NormDates(t) {   // 03/2012, 3-2012, 2012-03  ->  Mar 2012
+  return String(t || '')
+    .replace(/\b(0?[1-9]|1[0-2])\s*[\/.]\s*((?:19|20)\d{2})\b/g, (m, a, y) => P2_MON[+a - 1] + ' ' + y)
+    .replace(/\b((?:19|20)\d{2})\s*[-\/.]\s*(0[1-9]|1[0-2])\b(?!\s*[-\/.]?\s*\d)/g, (m, y, a) => P2_MON[+a - 1] + ' ' + y)
+    .replace(/\b(?:since|from)\s+((?:[A-Za-z]{3,9}\.?,?\s+)?(?:19|20)\d{2})\b(?!\s*(?:to|[-–—]))/gi, '$1 – Present');
+}
+const p2Title = s => P2_TITLE.test(String(s || '')) && !P2_STRONG_ORG.test(String(s || ''));
+const p2StripDates = s => String(s || '').replace(/\(?\b(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,?\s+)?(?:19|20)\d{2}\b\)?(?:\s*(?:to|until|till|[-–—])\s*(?:(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,?\s+)?(?:19|20)\d{2}|present|current|till date|to date|now|date))?/gi, ' ').replace(/\s{2,}/g, ' ').replace(/^[\s|,:;–—-]+|[\s|,:;–—-]+$/g, '');
+const p2CleanRole = s => String(s || '').replace(/\(\s*(?:bps|grade|scale|pay scale)[-\s]*\d+\s*\)/ig, '').replace(/\s{2,}/g, ' ').trim();
+function p2Segs(line) { return p2StripDates(line).split(/\s*\|\s*|\s+[–—-]\s+|\s+at\s+|,\s+(?=[A-Z])/).map(x => x.trim()).filter(x => x.length > 1); }
+function p2FindOrg(lines, i, role) {
+  for (const j of [i, i - 1, i + 1, i - 2, i + 2]) {
+    if (j < 0 || j >= lines.length || (j !== i && /^[•▪●◦·*\-–]/.test(lines[j]))) continue;
+    const seg = p2Segs(lines[j]).find(s => s !== role && !p2Title(s) && (classifyOrg(s).known || P2_ORG.test(s)) && s.length < 90);
+    if (seg) return seg.replace(/,\s*[A-Z][a-z]+$/, m => classifyOrg(seg.replace(m, '')).known ? '' : m);
+  }
+  return '';
+}
+function p2FindRole(lines, i, org) {
+  for (const j of [i, i + 1, i - 1, i + 2]) {
+    if (j < 0 || j >= lines.length || /^[•▪●◦·*\-–]/.test(lines[j])) continue;
+    const seg = p2Segs(lines[j]).find(s => s !== org && p2Title(s) && s.length < 80);
+    if (seg) return seg;
+  }
+  return '';
+}
+const _extractWorkBase = extractWorkHistory;
+extractWorkHistory = function (text) {
+  const norm = p2NormDates(text), entries = _extractWorkBase(norm).map(e => ({ ...e, parseFlags: [] }));
+  const lines = norm.split('\n').map(s => s.trim()).filter(Boolean); let ptr = 0;
+  entries.forEach((e, k) => {
+    let i = lines.findIndex((l, ix) => ix >= ptr && e.tenure && l.includes(e.tenure)); if (i < 0) i = lines.findIndex(l => e.tenure && l.includes(e.tenure)); if (i >= 0) ptr = i;
+    let role = p2CleanRole(e.roleTitle), org = String(e.companyName || '').trim();
+    // 0. date sits alone on its own line between two stacked entries: the header is the line ABOVE it
+    if (i >= 1 && !p2StripDates(lines[i]) && i + 2 < lines.length && /(?:19|20)\d{2}/.test(lines[i + 2]) && !/^[•▪●◦·*\-–]/.test(lines[i - 1]) && lines[i - 1].length < 110) {
+      const sg = p2Segs(lines[i - 1]), t = sg.find(p2Title), o = sg.find(x => x !== t && (classifyOrg(x).known || P2_ORG.test(x)));
+      if (t && sg.length >= 2) { role = p2CleanRole(t); org = o || sg.find(x => x !== t) || ''; e.parseFlags.push('header taken from line above date'); }
+    }
+    // 1. company field actually holds a title -> swap, then look for the employer around the line
+    if (!role && org && p2Title(org) && !classifyOrg(org).known) { role = p2CleanRole(org); org = i >= 0 ? p2FindOrg(lines, i, role) : ''; e.parseFlags.push('title/employer re-assigned'); }
+    // 2. role has "Title, Employer" glued together
+    if (role.includes(',')) { const [a, ...r] = role.split(','), tail = r.join(',').trim(); if (p2Title(a) && tail && !p2Title(tail)) { role = a.trim(); if (!org) org = tail; } }
+    // 3. employer present but title missing (title on a neighbouring line)
+    if (!role && org && i >= 0) { role = p2FindRole(lines, i, org); if (role) { role = p2CleanRole(role); e.parseFlags.push('title recovered from adjacent line'); } }
+    if (role && !org && i >= 0) org = p2FindOrg(lines, i, role);
+    // 4. several roles under one employer heading: inherit from the previous role if adjacent
+    if (role && !org && k > 0 && entries[k - 1].companyName) { org = entries[k - 1].companyName; e.parseFlags.push('employer inherited from previous role'); }
+    e.roleTitle = role; e.companyName = org.replace(/[,;|]+$/, '').trim();
+    if (!e.companyName) e.parseFlags.push('employer not found'); if (!e.roleTitle) e.parseFlags.push('title not found');
+  });
+  return entries.filter(e => e.roleTitle || e.companyName);
+};
+// Education: tidy dangling connector words and recognise common local/foreign degree names.
+const _eduRecBase = extractEducationRecords;
+extractEducationRecords = function (text, fallback) {
+  const recs = _eduRecBase(p2NormDates(text), fallback);
+  recs.forEach(r => { r.field = String(r.field || '').replace(/\s+(from|at|in|of|with)\s*$/i, '').replace(/^\s*(?:in|of)\s+/i, '').trim(); if (r.type === 'degree' && /^(?:expected|pursuing)$/i.test(r.status)) r.status = 'In progress'; });
+  return recs;
+};
+</script>
+<script>
+// =========================================================================
+// TALENTLENS: SCREENING ENGINE v3 (recruiter-style evidence scoring + comparative ranking)
+// Maps onto the existing five dimensions so charts/weights keep working.
+// =========================================================================
+const APEX_RE = /\b(chairman|chairperson|chief executive|ceo|president|director general|\bdg\b|secretary|registrar|vice[- ]chancellor|commissioner|managing director|controller of examinations|executive director|rector)\b/i;
+const DIRECTOR_RE = /\b(director|head\b|vice president|\bvp\b|general manager|\bgm\b|dean|controller|principal|chief|partner|additional secretary|joint secretary)\b/i;
+const MIDSENIOR_RE = /\b(deputy|assistant director|joint director|senior manager|associate director|deputy director|senior)\b/i;
+const roleLevel = t => APEX_RE.test(t) ? 100 : (/\b(deputy|assistant|joint|associate)\b/i.test(t) && /director|secretary|commissioner|manager/i.test(t)) ? 60 : DIRECTOR_RE.test(t) ? 80 : MIDSENIOR_RE.test(t) && /manag|director|officer|secretary/i.test(t) ? 60 : /manager|lead\b|coordinator|superintendent|in-?charge/i.test(t) ? 40 : 20;
+const QUANT_RE = /\b\d[\d,.]*\s*(?:%|percent|k\b|m\b|million|billion|bn|crore|lakh|pkr|usd|rs\.?|staff|employees|candidates|students|institut\w+|centres?|centers?|districts?|programmes?|projects?|trainees|graduates|members|offices|schools|colleges|examinations?|certificates?)/gi;
+const ACH_RE = /\b(established|reformed|introduced|digiti[sz]ed|launched|reduced|increased|automated|implemented|accredited|restructured|institutionali[sz]ed|transformed|designed|developed|secured|negotiated|expanded|streamlined|strengthened|standardi[sz]ed)\b/gi;
+const RESP_STOP = new Set('ensure develop maintain lead oversee drive build strengthen across with their within and the for provincial'.split(' '));
+function jdResponsibilities(jd, ctx) {
+  const raw = String(jd || '').split('\n').map(s => s.replace(/^[\s•\-–*·\d.)]+/, '').trim()).filter(Boolean);
+  const a = raw.findIndex(l => l.length < 50 && /responsibilit|duties|key (role|tasks)/i.test(l));
+  let out = [];
+  if (a >= 0) for (let i = a + 1; i < raw.length && !(raw[i].length < 50 && /qualif|requirement|experience|eligib/i.test(raw[i])); i++) if (raw[i].length > 20) out.push(raw[i]);
+  return out.length ? out.slice(0, 10) : ((ctx && ctx.responsibilities) || []).slice(0, 8);
+}
+const secWeight = (sec, core) => core.has(sec) ? 1 : ['assessment', 'skills', 'education'].includes(sec) ? 0.75 : PUBLICISH.has(sec) ? 0.5 : 0;
+function coreSectors(crit) {
+  const s = new Set(); (crit || []).forEach(k => (k.terms || []).forEach(t => { if (/educat|school|universit|teach/i.test(t)) s.add('education'); if (/skill|tvet|vocation|train/i.test(t)) s.add('skills'); if (/assess|examin|certif|qualif|accredit/i.test(t)) s.add('assessment'); if (/govern|public|polic/i.test(t)) s.add('government'); })); return s.size ? s : new Set(['education', 'skills', 'assessment']);
+}
+function screenCandidate(c, crit, tags, jd, ctx, checks, text) {
+  if (!tags.length) return null;
+  const now = new Date(), nowIdx = now.getFullYear() * 12 + now.getMonth(), core = coreSectors(crit);
+  const dcrit = crit.find(k => k.kind === 'years' && k.terms.length) || { terms: [], senior: false, orgCond: false }, scrit = crit.find(k => k.kind === 'years' && k.senior);
+  const needDom = (dcrit.min || (ctx && ctx.tMin) || 8), needSen = (scrit && scrit.min) || 5;
+  let wMonths = 0, rawDom = 0; const domIv = [];
+  tags.forEach(t => {
+    const r = classifyRole(t, dcrit), w = r.v === 'yes' ? Math.max(0.5, secWeight(t.org.sector, core)) : r.v === 'maybe' ? 0.3 : 0;
+    if (!w || !t.e.iv) return;
+    const age = (nowIdx - t.e.iv.end) / 12, rec = age <= 3 ? 1 : age <= 8 ? 0.85 : age <= 15 ? 0.65 : 0.45;
+    wMonths += t.e.months * w * rec; if (r.v === 'yes') { rawDom += t.e.months; domIv.push(t.e.iv); }
+  });
+  const domYears = wMonths / 12, domMerged = mergeIntervals(domIv).months / 12;
+  const sDomain = clamp(Math.round(100 * domYears / (needDom * 1.2)), 0, 100);
+  // seniority: peak level reached + years actually spent at senior level
+  const lv = tags.map(t => ({ t, l: roleLevel(t.e.roleTitle) })).sort((a, b) => b.l - a.l || (b.t.e.months || 0) - (a.t.e.months || 0));
+  const peak = lv[0], seniorIv = tags.filter(t => roleLevel(t.e.roleTitle) >= 80 && t.e.iv).map(t => t.e.iv), seniorYears = mergeIntervals(seniorIv).months / 12;
+  const target = APEX_RE.test((ctx && ctx.jobTitle) || jd.slice(0, 160)) ? 100 : 80, sLead = clamp(Math.round(0.55 * Math.min(100, peak.l / target * 100) + 0.45 * 100 * Math.min(1, seniorYears / needSen)), 0, 100);
+  // delivery: quantified scope/outcomes in domain-relevant roles + trajectory & stability
+  let quant = 0, ach = 0; const quantEx = [];
+  tags.forEach(t => { const b = `${t.e.keySummary || ''} ${(t.e.responsibilities || []).join(' ')}`, q = b.match(QUANT_RE) || [], a = b.match(ACH_RE) || []; quant += q.length; ach += a.length; if (q[0] && quantEx.length < 2) quantEx.push(q[0].trim()); });
+  const dated = tags.filter(t => t.e.iv).sort((a, b) => a.e.iv.start - b.e.iv.start), avgTen = dated.length ? dated.reduce((s, t) => s + t.e.months, 0) / dated.length / 12 : 0;
+  const short = dated.filter(t => t.e.months < 12).length, promoted = dated.length > 1 && roleLevel(dated[dated.length - 1].e.roleTitle) > roleLevel(dated[0].e.roleTitle);
+  const sDeliv = clamp(Math.round(25 + Math.min(6, quant) * 7 + Math.min(6, ach) * 4 + (promoted ? 10 : 0) + (avgTen >= 3 ? 8 : 0) - (dated.length >= 3 && short / dated.length >= 0.4 ? 15 : 0)), 0, 100);
+  // responsibility coverage matrix (semantic, local)
+  const resp = jdResponsibilities(jd, ctx), mx = semanticCoverage(tags, resp, dcrit, ctx.idf || (() => 1), text), covered = mx.covered, missed = mx.missed, nR = mx.n, sResp = mx.score;
+  // qualification
+  const dg = checks.find(m => /degree|master|bachelor|ph\.?d|mba/i.test(m.requirement)), recs = (c.extra && c.extra.educationDetail) || [], topLvl = Math.max(0, ...recs.filter(r => r.type === 'degree' && r.status !== 'In progress').map(r => r.level)), certs = recs.filter(r => r.type === 'professional' || r.type === 'certification').length;
+  const sQual = clamp((dg ? (dg.status === 'met' ? 85 : dg.status === 'unclear' ? 55 : 20) : (topLvl >= 4 ? 90 : topLvl === 3 ? 80 : topLvl === 2 ? 60 : 40)) + (topLvl >= 4 ? 8 : 0) + Math.min(5, certs * 2), 0, 100);
+  const peakTxt = `${peak.t.e.roleTitle || 'role'} at ${peak.t.e.companyName || 'employer'}`;
+  const dims = [
+    { key: 'domain', score: sDomain, evidence: [`${domYears.toFixed(1)} sector-and-recency weighted yrs in the JD's domain (${domMerged.toFixed(1)} raw, JD needs ${needDom})`, ...dated.slice(-2).map(t => `${t.e.roleTitle} at ${t.e.companyName}: ${SECTOR_LABEL[t.org.sector]}`)] },
+    { key: 'responsibility', score: sResp, evidence: nR ? [`Covers ${covered.length} of ${nR} JD responsibilities`, missed[0] ? `No evidence for: ${missed.slice(0, 2).join('; ')}` : 'All key responsibilities evidenced'] : [] },
+    { key: 'leadership', score: sLead, evidence: [`Peak level: ${peakTxt}`, `${seniorYears.toFixed(1)} yrs at director-level or above (JD needs ${needSen})`] },
+    { key: 'delivery', score: sDeliv, evidence: [`${quant} quantified scale/outcome statements, ${ach} achievement verbs`, promoted ? 'Clear upward progression' : 'No visible promotion path', avgTen ? `Average tenure ${avgTen.toFixed(1)} yrs` : ''].filter(Boolean) },
+    { key: 'qualification', score: sQual, evidence: [dg ? dg.evidence.slice(0, 130) : `Highest degree level ${topLvl}`, certs ? `${certs} professional certification(s)` : ''].filter(Boolean) }
+  ].map(d => ({ ...d, coverage: 100, source: 'screen-v3' }));
+  const w = getWeights(); let num = 0, den = 0; dims.forEach((d, i) => { if (d.score != null) { num += d.score * w[i]; den += w[i]; } });
+  return { dims, fit: den ? Math.round(num / den) : 0, domYears, domMerged, seniorYears, peak: peakTxt, peakLevel: peak.l, covered, missed, matrix: mx.matrix, quant, short, nRoles: dated.length };
+}
+// compare a candidate against the next one with concrete numbers
+function pairText(a, b) {
+  const A = a.screen, B = b.screen; if (!A || !B) return null; const out = [];
+  const L = [['domain-depth', A.domYears - B.domYears, 'weighted yrs'], ['senior-leadership', A.seniorYears - B.seniorYears, 'yrs']];
+  L.forEach(([n, d, u]) => { if (Math.abs(d) >= 1) out.push(`${d > 0 ? 'leads' : 'trails'} on ${n} (${Math.abs(d).toFixed(1)} ${u} ${d > 0 ? 'more' : 'less'})`); });
+  if (A.peakLevel !== B.peakLevel) out.push(A.peakLevel > B.peakLevel ? `held a higher peak role (${A.peak})` : `peak role is lower (${A.peak} vs ${B.peak})`);
+  const cd = A.covered.length - B.covered.length; if (cd) out.push(`${cd > 0 ? 'covers' : 'misses'} ${Math.abs(cd)} more JD responsibilit${Math.abs(cd) > 1 ? 'ies' : 'y'}`);
+  return out.length ? out.join('; ') : null;
+}
+</script>
+<script>
+// =========================================================================
+// TALENTLENS: LOCAL SEMANTIC MATCHER v4 (no external API)
+//   concept lexicon + IDF weighting + verb-strength + best-evidence sentence per JD responsibility
+// =========================================================================
+const CONCEPTS = [
+  ['assessment', /\b(assess\w*|examin\w*|exam\b|exams\b|test(?:s|ing)?\b|evaluat\w*|marking|grading|moderat\w*|psychometric\w*|question paper|result (?:declaration|processing))/i],
+  ['certification', /\b(certif\w*|credential\w*|accredit\w*|licen[cs]\w*|diploma award|attestation|equivalence|recogni[sz]\w+ of (?:qualif|degree|prior))/i],
+  ['qualification', /\b(qualification\w*|competenc(?:y|ies)[- ]based|cbta?\b|nvqf|nqf|nvq|occupational standard\w*|curricul\w*|framework)/i],
+  ['tvet', /\b(tvet|vocational|technical education|skills? (?:development|training)|apprentic\w*|trade test|polytechnic|trainee\w*|workforce (?:development|skills))/i],
+  ['education', /\b(educat\w*|teach\w*|school\w*|universit\w*|college\w*|academic\w*|pedagog\w*|learn(?:ing|er)s?\b|student\w*|faculty)/i],
+  ['quality', /\b(quality (?:assurance|management|control)|\bqa\b|iso ?\d+|audit\w*|standards?\b|benchmark\w*|compliance|inspection)/i],
+  ['governance', /\b(governance|board of governors|regulat\w*|statutory|policy|policies|legislat\w*|rules|bylaws|oversight|accountab\w*|institutional (?:development|reform|strengthening))/i],
+  ['strategy', /\b(strateg\w*|vision|roadmap|planning|long[- ]term|direction|transformation)/i],
+  ['stakeholders', /\b(stakeholder\w*|partnership\w*|collaborat\w*|liaison|donor\w*|industry linkage|employers?|ministr\w*|government|international (?:bodies|partners|organi[sz]ations?)|mou\b)/i],
+  ['integrity', /\b(integrity|transparen\w*|anti[- ]?cheating|unfair means|malpractice|fraud|confidential\w*|secur(?:e|ity)|tamper\w*|verification)/i],
+  ['digital', /\b(digit\w*|automat\w*|online|software|information system\w*|\bmis\b|\berp\b|database|data management|technology[- ]enabled|e-?(?:assessment|examination|governance)|portal|ai\b)/i],
+  ['people', /\b(capacity building|train(?:ing)? (?:of )?staff|mentor\w*|talent|human resource\w*|\bhr\b|recruit\w*|team (?:of|building)|staff development|succession)/i],
+  ['finance', /\b(budget\w*|financ\w*|fund(?:ing|s)?\b|procure\w*|expenditure|revenue|cost|fiscal|grant\w*)/i],
+  ['change', /\b(reform\w*|change management|restructur\w*|modernis\w*|moderniz\w*|improv\w*|continuous improvement|turnaround|innovat\w*)/i],
+  ['performance', /\b(performance|kpi\w*|monitor\w*|evaluation framework|m&e|results[- ]based|impact|outcome\w*|delivery)/i],
+  ['workforce', /\b(labou?r market|workforce|employab\w*|job market|industry demand|employment|placement)/i],
+  ['sales', /\b(sales|revenue growth|business development|client acquisition|market share|marketing|brand)/i],
+  ['engineering', /\b(software|backend|frontend|api\b|architecture|devops|cloud|microservice\w*|database|code review|deploy\w*)/i],
+  ['risk', /\b(risk\w*|compliance|aml\b|kyc\b|credit (?:risk|assessment)|treasury|loan\w*|portfolio)/i]
+];
+const VERB2 = /\b(led|lead(?:ing)?|direct(?:ed|ing)?|head(?:ed|ing)?|oversaw|oversee\w*|chair(?:ed|ing)?|headed|governed|spearhead\w*|supervis\w*|manag(?:ed|ing)|steer\w*|drove|drive|responsible for|accountable for|in charge of|presided)\b/i;
+const VERB1 = /\b(develop\w*|design\w*|built|build\w*|implement\w*|establish\w*|introduc\w*|launch\w*|creat\w*|formulat\w*|prepar\w*|plan(?:ned)?|negotiat\w*|conduct\w*|organi[sz]ed|execut\w*|delivered|coordinat\w*|reform\w*|ensur\w*)\b/i;
+const verbLevel = s => VERB2.test(s) ? 2 : VERB1.test(s) ? 1 : /\b(assist\w*|support\w*|participat\w*|attend\w*|helped|contribut\w*|member of)\b/i.test(s) ? 0 : 1;
+const SEM_STOP = new Set('ensure develop maintain lead oversee drive build strengthen across with their within provincial key role roles'.split(' '));
+function semItems(text) {
+  const items = new Map(), t = String(text || '');
+  CONCEPTS.forEach(([n, re]) => { if (re.test(t)) items.set('c:' + n, 1); });
+  stemToks(t).forEach(w => { if (!SEM_STOP.has(w) && w.length > 3) items.set('s:' + w, items.has('s:' + w) ? 0.5 : 0.5); });
+  return items;
+}
+function buildIdf(cvs, resp) {
+  const docs = [...resp, ...cvs.flatMap(cv => splitUnits(cv.text || ''))], df = new Map();
+  docs.forEach(d => semItems(d).forEach((w, k) => df.set(k, (df.get(k) || 0) + 1)));
+  const N = docs.length || 1; return k => Math.log(1 + N / (1 + (df.get(k) || 0)));
+}
+function semanticCoverage(tags, resp, dcrit, idf, cvText) {
+  const pool = [];
+  tags.forEach(t => { const r = classifyRole(t, dcrit), w = r.v === 'yes' ? 1 : r.v === 'maybe' ? 0.5 : 0.3; [t.e.keySummary, ...(t.e.responsibilities || [])].filter(x => x && x.length > 15).forEach(s => pool.push({ s, w, who: `${t.e.roleTitle || 'Role'}, ${t.e.companyName || 'employer'}`, it: semItems(s) })); });
+  tags.forEach(t => { const lv = roleLevel(t.e.roleTitle); if (lv < 80) return; const r = classifyRole(t, dcrit), rw = r.v === 'yes' ? 1 : r.v === 'maybe' ? 0.5 : 0.3;   // organisation-level title implies accountability for strategy/governance
+    pool.push({ s: `Held ${t.e.roleTitle} at ${t.e.companyName || 'the organisation'} (accountable for strategy, governance and performance)`, w: (lv >= 100 ? 0.85 : 0.65) * rw, who: `${t.e.roleTitle}, ${t.e.companyName || 'employer'} (implied by title)`, it: new Map(['c:strategy', 'c:governance', 'c:people', 'c:finance', 'c:performance'].map(k => [k, 1])) }); });
+  splitUnits(cvText || '').filter(u => u.length > 25 && u.length < 400).forEach(s => pool.push({ s, w: 0.5, who: 'CV text', it: semItems(s) }));
+  const matrix = []; let sum = 0, n = 0;
+  resp.forEach(line => {
+    const J = semItems(line); if (J.size < 2) return; n++;
+    const jl = verbLevel(line); let tot = 0; J.forEach((w, k) => tot += w * idf(k));
+    let best = { v: 0 };
+    pool.forEach(p => { let hit = 0; J.forEach((w, k) => { if (p.it.has(k)) hit += w * idf(k); }); if (!hit) return; const tl = verbLevel(p.s), vf = tl >= jl ? 1 : tl === jl - 1 ? 0.85 : 0.65, v = Math.min(1, (hit / tot) * 1.35) * p.w * vf; if (v > best.v) best = { v, s: p.s, who: p.who }; });
+    sum += Math.min(1, best.v / 0.55); matrix.push({ req: line.slice(0, 90), v: best.v, status: best.v >= 0.45 ? 'covered' : best.v >= 0.2 ? 'partial' : 'missing', evidence: best.s && best.v >= 0.2 ? best.s.slice(0, 150) : '', who: best.v >= 0.2 ? best.who || '' : '' });
+  });
+  return { n, score: n ? Math.round(100 * sum / n) : null, matrix, covered: matrix.filter(m => m.status === 'covered').map(m => m.req), missed: matrix.filter(m => m.status === 'missing').map(m => m.req), partial: matrix.filter(m => m.status === 'partial').length };
+}
+// concept-aware version of the JD term test used by the eligibility classifier
+const _termTestBase = termTest;
+termTest = function (term) {
+  const base = _termTestBase(term), cs = CONCEPTS.filter(([n, re]) => re.test(term)).map(x => x[1]);
+  if (!cs.length) return base;
+  return { test: s => cs.some(re => re.test(s)) || (base && base.test(s)) };
+};
+</script>
+
+
+
 
 </body>
 </html>
