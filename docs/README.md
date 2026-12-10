@@ -17,16 +17,16 @@ Create a folder the first time a file of its kind is written. Don't invent new f
 
 ## Feature slugs
 
-Use exactly these file names. The code locations are sections of `index.html` unless a path says otherwise.
+Use exactly these file names.
 
 | Slug | What | Main code |
 |---|---|---|
-| `intake` | JD and CV upload, file reading, OCR | Core section: `handleJDUpload`, `parseDocumentFile`, `handleCVFiles` |
-| `cv-parsing` | Names, work history, education, contact and age from CV text | Core parsing helpers, Extras, Age and history v2, CV parser v2 |
-| `screening` | Scoring the five dimensions, the AI call, the local engines and ranking | Screening engine v1, AI call, Screening engine v3, Semantic matcher v4, `functions/api/analyze.js` |
-| `eligibility` | JD requirement parsing, hard gates, recruiter overrides | Extras (eligibility), Eligibility engine v2 |
-| `cost-benefit` | PKR hiring economics per candidate and comparison | Cost-benefit section: `FinEngine` |
-| `reports` | Overview, ranking, assessment pages, benchmarking, weights, exports | Reports section, Presentation layer, Candidate profile v2 |
+| `intake` | JD and CV upload, file reading, OCR | `js/01-core.js` |
+| `cv-parsing` | Names, work history, education, contact and age from CV text | `js/01-core.js` (parsing helpers), `js/07-extras.js`, `js/08-age-history-v2.js`, `js/11-cv-parser-v2.js` |
+| `screening` | Scoring the five dimensions, the AI call, the local engines and ranking | `js/02-screening-engine.js`, `js/03-ai-analysis.js`, `js/12-screening-v3.js`, `js/13-semantic-matcher-v4.js`, `functions/api/analyze.js` |
+| `eligibility` | JD requirement parsing, hard gates, recruiter overrides | `js/07-extras.js` (eligibility), `js/10-eligibility-v2.js` |
+| `cost-benefit` | PKR hiring economics per candidate and comparison | `js/04-cost-benefit.js` |
+| `reports` | Overview, ranking, assessment pages, benchmarking, weights, exports | `js/05-reports.js`, `js/06-presentation.js`, `js/09-profile-v2.js` |
 
 New feature → add a row here in the same commit that adds the code.
 

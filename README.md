@@ -4,9 +4,9 @@ TalentLens is a recruitment screening dashboard. A recruiter uploads one job des
 
 ## How it is built
 
-The whole app is two files. `index.html` holds the page, the styles and about 3,000 lines of JavaScript, and runs entirely in the browser. `functions/api/analyze.js` is a Cloudflare Pages Function that forwards the screening request to Google Gemini, so the API key never reaches the browser.
+The app runs entirely in the browser apart from one server function. `index.html` holds the page markup and styles. The JavaScript, about 2,600 lines, is in 13 plain script files under `js/`, which `index.html` loads in numbered order. `functions/api/analyze.js` is a Cloudflare Pages Function that forwards the screening request to Google Gemini, so the API key never reaches the browser.
 
-There is no build step, no `package.json` and no database. Libraries load from CDNs: Tailwind, Chart.js, pdf.js, Mammoth (Word files) and Lucide icons on page load, and Tesseract (OCR), jsPDF and SheetJS only when a feature first needs them. Recruiter inputs such as reviews, overrides, weights and salary figures are saved in the browser's `localStorage` under the `talentlens:` prefix. They therefore stay on one machine and one browser, and clearing site data deletes them. The `Store` object in `index.html` is the single place to swap that for a server-side store.
+There is no build step, no `package.json` and no database. Libraries load from CDNs: Tailwind, Chart.js, pdf.js, Mammoth (Word files) and Lucide icons on page load, and Tesseract (OCR), jsPDF and SheetJS only when a feature first needs them. Recruiter inputs such as reviews, overrides, weights and salary figures are saved in the browser's `localStorage` under the `talentlens:` prefix. They therefore stay on one machine and one browser, and clearing site data deletes them. The `Store` object in `js/01-core.js` is the single place to swap that for a server-side store.
 
 ## What a screening run does
 
@@ -32,25 +32,25 @@ The cost-benefit formulas are in `FinEngine.compute`. Total first-year cost is c
 
 ## Where the code is
 
-`index.html` is organised in labelled sections, each starting with a `TALENTLENS:` banner comment. Later sections were added as layers on top of earlier ones. Several of them replace an earlier function by reassigning its name (`enrichResult`, `autoEligibility`, `assessEligibility`, `extractWorkHistory`, `extractEducationRecords`, `termTest`), so the script order matters and the last definition is the one that runs.
+Each file in `js/` is one section of the app and starts with a `TALENTLENS:` banner comment. They are classic scripts, not modules, so everything they declare is global and the inline `onclick` handlers in `index.html` can call it. Later files were added as layers on top of earlier ones. Several of them replace an earlier function by reassigning its name (`enrichResult`, `autoEligibility`, `assessEligibility`, `extractWorkHistory`, `extractEducationRecords`, `termTest`), so the load order matters and the last definition is the one that runs.
 
-| Section | Starts near line | Main functions |
+| File | Section | Main functions |
 |---|---|---|
-| Core: config, state, storage, navigation, file reading | 474 | `state`, `Store`, `switchTab`, `parseDocumentFile`, `handleCVFiles` |
-| Screening engine v1: scoring dimensions, normalisation, ranking | 1033 | `buildJDContext`, `scoreDimsLocal`, `localAnalyze`, `normalizeResult`, `buildRankings` |
-| AI call and analysis run | 1313 | `checkAIStatus`, `callAnalyzeAPI`, `buildPrompt`, `validateAIResponse`, `runRecruitmentAnalysis` |
-| Cost-benefit engine and comparison | 1502 | `FinEngine`, `renderCBA`, `renderFinCompare` |
-| Reports, assessment, benchmarking, weights, exports | 1713 | `renderReports`, `renderAssessment`, `updateBenchmark`, `renderWeights`, `export*` |
-| Presentation layer: summary table, overview, ranking cards | 2111 | `renderHighLevelSummary`, `renderOverview`, `renderRankingList` |
-| Extras: employment, education, contact, age, eligibility | 2296 | `analyzeEmployment`, `extractContact`, `autoEligibility`, `setManualElig` |
-| Age and history v2 | 2520 | `extractEducationRecords`, `extractEmploymentRecords`, `extractAge`, `enrichResult` |
-| Candidate profile v2 | 2754 | `empTableHtml`, `eduTableHtml`, `assessOverview` |
-| Eligibility engine v2 | 2832 | `ORG_REGISTRY`, `parseJDCriteria`, `evalDegree`, `evalYears`, `applyEligibilityEngine` |
-| CV parser v2 | 3068 | replaces `extractWorkHistory` and `extractEducationRecords` |
-| Screening engine v3 | 3136 | `screenCandidate`, `pairText` |
-| Local semantic matcher v4 | 3209 | `CONCEPTS`, `buildIdf`, `semanticCoverage`; replaces `termTest` |
+| `01-core.js` | Config, state, storage, navigation, file reading | `state`, `Store`, `switchTab`, `parseDocumentFile`, `handleCVFiles` |
+| `02-screening-engine.js` | Screening engine v1: scoring dimensions, normalisation, ranking | `buildJDContext`, `scoreDimsLocal`, `localAnalyze`, `normalizeResult`, `buildRankings` |
+| `03-ai-analysis.js` | AI call and analysis run | `checkAIStatus`, `callAnalyzeAPI`, `buildPrompt`, `validateAIResponse`, `runRecruitmentAnalysis` |
+| `04-cost-benefit.js` | Cost-benefit engine and comparison | `FinEngine`, `renderCBA`, `renderFinCompare` |
+| `05-reports.js` | Reports, assessment, benchmarking, weights, exports, sample inputs | `renderReports`, `renderAssessment`, `updateBenchmark`, `renderWeights`, `export*`, `loadSampleInputs` |
+| `06-presentation.js` | Summary table, overview, ranking cards | `renderHighLevelSummary`, `renderOverview`, `renderRankingList` |
+| `07-extras.js` | Employment, education, contact, age, eligibility | `analyzeEmployment`, `extractContact`, `autoEligibility`, `setManualElig` |
+| `08-age-history-v2.js` | Age and history v2 | `extractEducationRecords`, `extractEmploymentRecords`, `extractAge`, `enrichResult` |
+| `09-profile-v2.js` | Candidate profile tables | `empTableHtml`, `eduTableHtml`, `assessOverview` |
+| `10-eligibility-v2.js` | Eligibility engine v2 | `ORG_REGISTRY`, `parseJDCriteria`, `evalDegree`, `evalYears`, `applyEligibilityEngine` |
+| `11-cv-parser-v2.js` | CV parser v2 | replaces `extractWorkHistory` and `extractEducationRecords` |
+| `12-screening-v3.js` | Screening engine v3 | `screenCandidate`, `pairText` |
+| `13-semantic-matcher-v4.js` | Local semantic matcher v4 | `CONCEPTS`, `buildIdf`, `semanticCoverage`; replaces `termTest` |
 
-The line numbers are as of commit `44a7cf6` and will drift as the file changes.
+A new file goes at the end of the list in `index.html` unless it has to run before an existing one.
 
 ## The API function
 
