@@ -11,6 +11,7 @@ TalentLens runs as a static page with 13 script files plus one Cloudflare Pages 
 |---|---|---|
 | Deploy `manahil/dev` to a separate Cloudflare Pages project | Manahil | Waiting on a Cloudflare login and a Gemini API key |
 | Restructure the code (below) | Manahil | Step 1 done 2026-12-10; steps 2–4 not started |
+| Fix the screening engine findings ([review](reviews/2026-12-10-screening-engine-review.md)) | Manahil | Suggested changes written 2026-12-10; none applied; product scope question open for Maaz |
 
 ## Proposed restructure
 

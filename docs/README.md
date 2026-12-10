@@ -60,3 +60,4 @@ New feature → add a row here in the same commit that adds the code.
 ## Index
 
 - Plan: [project plan](plan.md)
+- Reviews: [2026-12-10 screening engine review](reviews/2026-12-10-screening-engine-review.md) (11 findings, fix order)
