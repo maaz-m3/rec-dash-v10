@@ -1,0 +1,15 @@
+Zainab Hussain — Lead Cloud Architect
+Islamabad · zainab.h@example.com
+
+Experience
+2020 – Present    Lead Cloud Architect, Afiniti
+                  Own the AWS reference architecture and Kubernetes platform for 40 product teams; introduced RAG-based internal assistants with a governed data pipeline.
+2015 – 2020       Cloud Architect, Jazz
+                  Moved 60 workloads to Azure; led architecture reviews with the CTO's office.
+2013 – 2015       Systems Engineer, IBM Pakistan
+                  Linux and storage engineering for banking clients.
+2012 – 2013       Career break (family)
+
+Education
+2013   MS Computer Science, NUST
+2011   BS Computer Science, FAST National University

@@ -1,0 +1,5 @@
+Ali Raza
+
+Ali Raza is a cloud architect with more than thirteen years in consulting. Since March 2016 he has been Lead Cloud Architect at Devsinc, where he designs AWS landing zones in Terraform for fintech and health clients, leads executive architecture workshops and mentors a team of 9 engineers. From July 2013 to February 2016 he was a Cloud Consultant at i2c Inc, migrating payment workloads to AWS under PCI DSS.
+
+He holds an MSc in Physics from Quaid-i-Azam University (2012) and is an AWS Certified Solutions Architect – Professional.

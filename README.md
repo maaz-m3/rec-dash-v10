@@ -49,6 +49,7 @@ Each file in `js/` is one section of the app and starts with a `TALENTLENS:` ban
 | `11-cv-parser-v2.js` | CV parser v2 | replaces `extractWorkHistory` and `extractEducationRecords` |
 | `12-screening-v3.js` | Screening engine v3 | `screenCandidate`, `pairText` |
 | `13-semantic-matcher-v4.js` | Local semantic matcher v4 | `CONCEPTS`, `buildIdf`, `semanticCoverage`; replaces `termTest` |
+| `14-rubric.js` | JD rubric and score sheet (display only) | `rbBuild`, `rbHtml`, `rbScoreSheet`; the live Rubric panel on intake and the Reports › Scoring Rubric tab |
 
 A new file goes at the end of the list in `index.html` unless it has to run before an existing one.
 

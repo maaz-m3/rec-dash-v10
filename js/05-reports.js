@@ -8,7 +8,7 @@ const hexA = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${
 const dimLabel = k => DIMENSIONS[k].label;
 
 // ---------- Reports shell ----------
-const REPORT_TABS = [{ id: 'overview', label: 'Screening Overview' }, { id: 'ranking', label: 'Candidate Ranking' }, { id: 'benchmark', label: 'Competency Benchmarking' }, { id: 'fincmp', label: 'Financial Comparison' }];
+const REPORT_TABS = [{ id: 'overview', label: 'Screening Overview' }, { id: 'ranking', label: 'Candidate Ranking' }, { id: 'benchmark', label: 'Competency Benchmarking' }, { id: 'fincmp', label: 'Financial Comparison' }, { id: 'rubric', label: 'Scoring Rubric' }];
 function pillClass(on) { return 'px-4 py-2 rounded-full text-xs font-bold border transition ' + (on ? 'bg-pwc-charcoal text-white border-pwc-charcoal' : 'bg-white text-pwc-slate border-pwc-line hover:border-pwc-orange'); }
 function goReports(tab) { state.reportTab = tab; if (state.tab === 'reports') renderReports(); else switchTab('reports'); }
 function renderReports() {
@@ -19,6 +19,7 @@ function renderReports() {
   if (state.reportTab === 'ranking') { renderRankingList(state.analysisResult); filterCandidates(state.activeFilter || 'ALL'); }
   if (state.reportTab === 'benchmark') renderBenchmark();
   if (state.reportTab === 'fincmp') renderFinCompare();
+  if (state.reportTab === 'rubric') renderRubricTab();
 }
 
 
@@ -389,7 +390,7 @@ Diploma in Computer Science – Sindh Board of Technical Education`]
 ];
 async function loadSampleInputs() {
   $('jobTitleInput').value = 'Principal Enterprise Cloud & AI Architect';
-  $('jdTextInput').value = SAMPLE_JD; state.jdText = SAMPLE_JD; $('jdCharCount').innerText = `${SAMPLE_JD.length.toLocaleString()} chars`;
+  $('jdTextInput').value = SAMPLE_JD; state.jdText = SAMPLE_JD; $('jdCharCount').innerText = `${SAMPLE_JD.length.toLocaleString()} chars`; if (typeof rbRefreshIntake === 'function') rbRefreshIntake();
   state.uploadedCVs = SAMPLE_CVS.map(([fileName, rawText]) => { const text = normalizeCVText(rawText); const cv = { fileName, text }; return { id: makeCandId(cv), fileName, text, imageBase64: null, imageMime: 'image/jpeg', ocr: false, sizeLabel: `${(text.length / 1024).toFixed(1)} KB`, preview: quickParse(text, fileName) }; });
   renderCVQueue();
   showToast('Loaded sample JD and 4 fictional CVs. Running the real screening pipeline...', 'info');

@@ -1,0 +1,23 @@
+Kamran Ali
+Cloud Architect
+EXPERIENCE
+Cloud Architect, Self Employed | Jan 2016 - Present
+Role: Principal Enterprise Cloud & AI Architect
+Practice: Technology Consulting & Cloud Transformation
+
+Overview:
+We are seeking a Principal Enterprise Cloud & AI Architect to lead multi-cloud modernization, FinOps governance, and enterprise GenAI platform deployments for large clients.
+
+Core Responsibilities:
+- Architect resilient AWS and Azure landing zones with automated Infrastructure-as-Code (Terraform).
+- Lead C-suite executive workshops to align cloud roadmaps with measurable cost-optimization targets.
+- Govern enterprise AI/ML pipelines and data security compliance (SOC2, ISO 27001).
+- Mentor cross-functional engineering squads of 10-20 consultants and solutions architects.
+
+Required Qualifications:
+- 8 to 12 years of progressive enterprise cloud architecture and consulting experience.
+- Bachelor's degree in Computer Science or a related field.
+- Deep mastery of AWS or Azure, Kubernetes, Terraform and LLM/RAG integration patterns.
+- Proven track record managing large technology transformation engagements.
+EDUCATION
+BS Computer Science, Virtual University, 2015

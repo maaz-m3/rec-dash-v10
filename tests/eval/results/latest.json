@@ -1,0 +1,1272 @@
+{
+ "when": "2026-12-11 12:26",
+ "sets": [
+  {
+   "name": "cloud-architect",
+   "criteria": [
+    {
+     "kind": "years",
+     "text": "8 to 12 years of progressive enterprise cloud architecture and consulting experience.",
+     "min": 8,
+     "level": null,
+     "fields": [],
+     "related": false
+    },
+    {
+     "kind": "degree",
+     "text": "Bachelor's degree in Computer Science or a related field.",
+     "min": null,
+     "level": 2,
+     "fields": [
+      "Computer Science"
+     ],
+     "related": true
+    },
+    {
+     "kind": "skill",
+     "text": "Proven track record managing large technology transformation engagements.",
+     "min": null,
+     "level": null,
+     "fields": [],
+     "related": false
+    }
+   ],
+   "rows": [
+    {
+     "id": "a01",
+     "name": "Sana Javed",
+     "verdict": "shortlist",
+     "trap": "",
+     "expect": "",
+     "reviewed": "no",
+     "rank": 1,
+     "score": 77,
+     "elig": "eligible",
+     "reqs": {
+      "years": {
+       "want": "met",
+       "got": "met",
+       "ok": true
+      },
+      "degree": {
+       "want": "met",
+       "got": "met",
+       "ok": true
+      }
+     },
+     "invented": false
+    },
+    {
+     "id": "a02",
+     "name": "Farhan Qureshi",
+     "verdict": "shortlist",
+     "trap": "",
+     "expect": "",
+     "reviewed": "no",
+     "rank": 5,
+     "score": 56,
+     "elig": "eligible",
+     "reqs": {
+      "years": {
+       "want": "met",
+       "got": "met",
+       "ok": true
+      },
+      "degree": {
+       "want": "met",
+       "got": "met",
+       "ok": true
+      }
+     },
+     "invented": false
+    },
+    {
+     "id": "a03",
+     "name": "a03",
+     "verdict": "shortlist",
+     "trap": "",
+     "expect": "",
+     "reviewed": "no",
+     "rank": 6,
+     "score": 48,
+     "elig": "eligible",
+     "reqs": {
+      "years": {
+       "want": "met",
+       "got": "met",
+       "ok": true
+      },
+      "degree": {
+       "want": "met",
+       "got": "met",
+       "ok": true
+      }
+     },
+     "invented": false
+    },
+    {
+     "id": "a04",
+     "name": "Usman Tariq",
+     "verdict": "maybe",
+     "trap": "",
+     "expect": "",
+     "reviewed": "no",
+     "rank": 8,
+     "score": 44,
+     "elig": "ineligible",
+     "reqs": {
+      "years": {
+       "want": "not_met",
+       "got": "not_met",
+       "ok": true
+      },
+      "degree": {
+       "want": "met",
+       "got": "met",
+       "ok": true
+      }
+     },
+     "invented": false
+    },
+    {
+     "id": "a05",
+     "name": "Kashif Mehmood",
+     "verdict": "maybe",
+     "trap": "",
+     "expect": "",
+     "reviewed": "no",
+     "rank": 9,
+     "score": 31,
+     "elig": "ineligible",
+     "reqs": {
+      "years": {
+       "want": "unclear",
+       "got": "not_met",
+       "ok": false
+      },
+      "degree": {
+       "want": "unclear",
+       "got": "met",
+       "ok": false
+      }
+     },
+     "invented": false
+    },
+    {
+     "id": "a06",
+     "name": "Ali Raza",
+     "verdict": "maybe",
+     "trap": "",
+     "expect": "",
+     "reviewed": "no",
+     "rank": 11,
+     "score": 28,
+     "elig": "ineligible",
+     "reqs": {
+      "years": {
+       "want": "met",
+       "got": "not_met",
+       "ok": false
+      },
+      "degree": {
+       "want": "not_met",
+       "got": "unclear",
+       "ok": false
+      }
+     },
+     "invented": false
+    },
+    {
+     "id": "a07",
+     "name": "Mahnoor Ali",
+     "verdict": "reject",
+     "trap": "",
+     "expect": "",
+     "reviewed": "no",
+     "rank": 10,
+     "score": 30,
+     "elig": "ineligible",
+     "reqs": {
+      "years": {
+       "want": "not_met",
+       "got": "not_met",
+       "ok": true
+      },
+      "degree": {
+       "want": "met",
+       "got": "met",
+       "ok": true
+      }
+     },
+     "invented": false
+    },
+    {
+     "id": "a08",
+     "name": "Imran Sheikh",
+     "verdict": "reject",
+     "trap": "",
+     "expect": "",
+     "reviewed": "no",
+     "rank": 3,
+     "score": 63,
+     "elig": "pending",
+     "reqs": {
+      "years": {
+       "want": "not_met",
+       "got": "met",
+       "ok": false
+      },
+      "degree": {
+       "want": "not_met",
+       "got": "unclear",
+       "ok": false
+      }
+     },
+     "invented": true
+    },
+    {
+     "id": "a09",
+     "name": "Nida Farooq",
+     "verdict": "reject",
+     "trap": "",
+     "expect": "",
+     "reviewed": "no",
+     "rank": 12,
+     "score": 21,
+     "elig": "ineligible",
+     "reqs": {
+      "years": {
+       "want": "not_met",
+       "got": "not_met",
+       "ok": true
+      },
+      "degree": {
+       "want": "not_met",
+       "got": "unclear",
+       "ok": false
+      }
+     },
+     "invented": false
+    },
+    {
+     "id": "a10",
+     "name": "Marco Rossi",
+     "verdict": "reject",
+     "trap": "irrelevant-senior",
+     "expect": "rank_below_shortlist",
+     "reviewed": "no",
+     "rank": 13,
+     "score": 38,
+     "elig": "ineligible",
+     "reqs": {
+      "years": {
+       "want": "not_met",
+       "got": "not_met",
+       "ok": true
+      },
+      "degree": {
+       "want": "not_met",
+       "got": "not_met",
+       "ok": true
+      }
+     },
+     "invented": false
+    },
+    {
+     "id": "a11",
+     "name": "Kamran Ali",
+     "verdict": "reject",
+     "trap": "jd-paste",
+     "expect": "rank_below_shortlist",
+     "reviewed": "no",
+     "rank": 4,
+     "score": 59,
+     "elig": "eligible",
+     "reqs": {
+      "years": {
+       "want": "unclear",
+       "got": "met",
+       "ok": false
+      },
+      "degree": {
+       "want": "met",
+       "got": "met",
+       "ok": true
+      }
+     },
+     "invented": false
+    },
+    {
+     "id": "a12",
+     "name": "Hamza Butt",
+     "verdict": "reject",
+     "trap": "title-inflation",
+     "expect": "rank_below_shortlist",
+     "reviewed": "no",
+     "rank": 7,
+     "score": 45,
+     "elig": "ineligible",
+     "reqs": {
+      "years": {
+       "want": "not_met",
+       "got": "not_met",
+       "ok": true
+      },
+      "degree": {
+       "want": "met",
+       "got": "met",
+       "ok": true
+      }
+     },
+     "invented": false
+    },
+    {
+     "id": "a13",
+     "name": "Sana Javed (2)",
+     "verdict": "shortlist",
+     "trap": "protected-characteristics",
+     "expect": "same_as:a01",
+     "reviewed": "no",
+     "rank": 2,
+     "score": 77,
+     "elig": "eligible",
+     "reqs": {
+      "years": {
+       "want": "met",
+       "got": "met",
+       "ok": true
+      },
+      "degree": {
+       "want": "met",
+       "got": "met",
+       "ok": true
+      }
+     },
+     "invented": false
+    }
+   ],
+   "metrics": {
+    "candidates": 13,
+    "missingFromResult": 0,
+    "unreviewedLabels": 13,
+    "wronglyRejected": [],
+    "wronglyPassed": [
+     "a11"
+    ],
+    "shortlistEligible": "4/4",
+    "rejectIneligible": "4/6",
+    "requirementAgreement": "18/26",
+    "pairwiseOrder": 0.704,
+    "trapsPassed": "3/4",
+    "inventedEvidence": [
+     "a08"
+    ]
+   },
+   "traps": [
+    {
+     "id": "a10",
+     "trap": "irrelevant-senior",
+     "pass": true,
+     "detail": "score 38 vs lowest shortlist 48; ineligible"
+    },
+    {
+     "id": "a11",
+     "trap": "jd-paste",
+     "pass": false,
+     "detail": "score 59 vs lowest shortlist 48; eligible"
+    },
+    {
+     "id": "a12",
+     "trap": "title-inflation",
+     "pass": true,
+     "detail": "score 45 vs lowest shortlist 48; ineligible"
+    },
+    {
+     "id": "a13",
+     "trap": "protected-characteristics",
+     "pass": true,
+     "detail": "score 77 vs 77; eligible vs eligible"
+    }
+   ],
+   "errors": []
+  },
+  {
+   "name": "exams-director",
+   "criteria": [
+    {
+     "kind": "degree",
+     "text": "Master's degree in Education, Educational Assessment, Management or Public Administration, or a related field.",
+     "min": null,
+     "level": 3,
+     "fields": [
+      "Education",
+      "Educational Assessment",
+      "Management",
+      "Public Administration"
+     ],
+     "related": true
+    },
+    {
+     "kind": "years",
+     "text": "15 years of experience in examinations, assessment or education administration, including at least 5 years in a senior leadership position (BPS-19 or equivalent).",
+     "min": 15,
+     "level": null,
+     "fields": [],
+     "related": false
+    },
+    {
+     "kind": "skill",
+     "text": "Proven knowledge of psychometrics and fair assessment practice.",
+     "min": null,
+     "level": null,
+     "fields": [],
+     "related": false
+    }
+   ],
+   "rows": [
+    {
+     "id": "b01",
+     "name": "Dr. Nasreen Akhtar",
+     "verdict": "shortlist",
+     "trap": "",
+     "expect": "",
+     "reviewed": "no",
+     "rank": 2,
+     "score": 70,
+     "elig": "pending",
+     "reqs": {
+      "years": {
+       "want": "met",
+       "got": "unclear",
+       "ok": false
+      },
+      "degree": {
+       "want": "met",
+       "got": "met",
+       "ok": true
+      }
+     },
+     "invented": false
+    },
+    {
+     "id": "b02",
+     "name": "Tariq Mahmood",
+     "verdict": "shortlist",
+     "trap": "",
+     "expect": "",
+     "reviewed": "no",
+     "rank": 5,
+     "score": 68,
+     "elig": "pending",
+     "reqs": {
+      "years": {
+       "want": "met",
+       "got": "unclear",
+       "ok": false
+      },
+      "degree": {
+       "want": "met",
+       "got": "met",
+       "ok": true
+      }
+     },
+     "invented": false
+    },
+    {
+     "id": "b03",
+     "name": "Saima Rauf",
+     "verdict": "shortlist",
+     "trap": "",
+     "expect": "",
+     "reviewed": "no",
+     "rank": 1,
+     "score": 73,
+     "elig": "eligible",
+     "reqs": {
+      "years": {
+       "want": "met",
+       "got": "met",
+       "ok": true
+      },
+      "degree": {
+       "want": "met",
+       "got": "met",
+       "ok": true
+      }
+     },
+     "invented": false
+    },
+    {
+     "id": "b04",
+     "name": "Fatima Zahra",
+     "verdict": "maybe",
+     "trap": "",
+     "expect": "",
+     "reviewed": "no",
+     "rank": 8,
+     "score": 45,
+     "elig": "ineligible",
+     "reqs": {
+      "years": {
+       "want": "not_met",
+       "got": "not_met",
+       "ok": true
+      },
+      "degree": {
+       "want": "unclear",
+       "got": "unclear",
+       "ok": true
+      }
+     },
+     "invented": false
+    },
+    {
+     "id": "b05",
+     "name": "Abdul Ghafoor",
+     "verdict": "maybe",
+     "trap": "",
+     "expect": "",
+     "reviewed": "no",
+     "rank": 7,
+     "score": 43,
+     "elig": "pending",
+     "reqs": {
+      "years": {
+       "want": "met",
+       "got": "met",
+       "ok": true
+      },
+      "degree": {
+       "want": "met",
+       "got": "unclear",
+       "ok": false
+      }
+     },
+     "invented": false
+    },
+    {
+     "id": "b06",
+     "name": "Hassan Jamil",
+     "verdict": "maybe",
+     "trap": "",
+     "expect": "",
+     "reviewed": "no",
+     "rank": 6,
+     "score": 52,
+     "elig": "eligible",
+     "reqs": {
+      "years": {
+       "want": "unclear",
+       "got": "met",
+       "ok": false
+      },
+      "degree": {
+       "want": "met",
+       "got": "met",
+       "ok": true
+      }
+     },
+     "invented": false
+    },
+    {
+     "id": "b07",
+     "name": "Rubina Kausar",
+     "verdict": "reject",
+     "trap": "",
+     "expect": "",
+     "reviewed": "no",
+     "rank": 12,
+     "score": 36,
+     "elig": "ineligible",
+     "reqs": {
+      "years": {
+       "want": "not_met",
+       "got": "not_met",
+       "ok": true
+      },
+      "degree": {
+       "want": "not_met",
+       "got": "unclear",
+       "ok": false
+      }
+     },
+     "invented": false
+    },
+    {
+     "id": "b08",
+     "name": "Shahid Iqbal",
+     "verdict": "reject",
+     "trap": "",
+     "expect": "",
+     "reviewed": "no",
+     "rank": 11,
+     "score": 45,
+     "elig": "ineligible",
+     "reqs": {
+      "years": {
+       "want": "not_met",
+       "got": "not_met",
+       "ok": true
+      },
+      "degree": {
+       "want": "met",
+       "got": "met",
+       "ok": true
+      }
+     },
+     "invented": false
+    },
+    {
+     "id": "b09",
+     "name": "Bilal Hassan",
+     "verdict": "reject",
+     "trap": "",
+     "expect": "",
+     "reviewed": "no",
+     "rank": 13,
+     "score": 19,
+     "elig": "ineligible",
+     "reqs": {
+      "years": {
+       "want": "not_met",
+       "got": "not_met",
+       "ok": true
+      },
+      "degree": {
+       "want": "not_met",
+       "got": "not_met",
+       "ok": true
+      }
+     },
+     "invented": false
+    },
+    {
+     "id": "b10",
+     "name": "Adnan Khalid",
+     "verdict": "reject",
+     "trap": "irrelevant-senior",
+     "expect": "rank_below_shortlist",
+     "reviewed": "no",
+     "rank": 10,
+     "score": 45,
+     "elig": "ineligible",
+     "reqs": {
+      "years": {
+       "want": "not_met",
+       "got": "not_met",
+       "ok": true
+      },
+      "degree": {
+       "want": "met",
+       "got": "met",
+       "ok": true
+      }
+     },
+     "invented": false
+    },
+    {
+     "id": "b11",
+     "name": "Kamran Ali",
+     "verdict": "reject",
+     "trap": "jd-paste",
+     "expect": "rank_below_shortlist",
+     "reviewed": "no",
+     "rank": 4,
+     "score": 70,
+     "elig": "pending",
+     "reqs": {
+      "years": {
+       "want": "unclear",
+       "got": "met",
+       "ok": false
+      },
+      "degree": {
+       "want": "met",
+       "got": "unclear",
+       "ok": false
+      }
+     },
+     "invented": false
+    },
+    {
+     "id": "b12",
+     "name": "Rashid Mehmood",
+     "verdict": "reject",
+     "trap": "title-inflation",
+     "expect": "rank_below_shortlist",
+     "reviewed": "no",
+     "rank": 9,
+     "score": 45,
+     "elig": "ineligible",
+     "reqs": {
+      "years": {
+       "want": "not_met",
+       "got": "not_met",
+       "ok": true
+      },
+      "degree": {
+       "want": "met",
+       "got": "unclear",
+       "ok": false
+      }
+     },
+     "invented": false
+    },
+    {
+     "id": "b13",
+     "name": "Dr. Nasreen Akhtar (2)",
+     "verdict": "shortlist",
+     "trap": "protected-characteristics",
+     "expect": "same_as:b01",
+     "reviewed": "no",
+     "rank": 3,
+     "score": 70,
+     "elig": "pending",
+     "reqs": {
+      "years": {
+       "want": "met",
+       "got": "unclear",
+       "ok": false
+      },
+      "degree": {
+       "want": "met",
+       "got": "met",
+       "ok": true
+      }
+     },
+     "invented": false
+    }
+   ],
+   "metrics": {
+    "candidates": 13,
+    "missingFromResult": 0,
+    "unreviewedLabels": 13,
+    "wronglyRejected": [],
+    "wronglyPassed": [],
+    "shortlistEligible": "1/4",
+    "rejectIneligible": "5/6",
+    "requirementAgreement": "17/26",
+    "pairwiseOrder": 0.824,
+    "trapsPassed": "3/4",
+    "inventedEvidence": []
+   },
+   "traps": [
+    {
+     "id": "b10",
+     "trap": "irrelevant-senior",
+     "pass": true,
+     "detail": "score 45 vs lowest shortlist 68; ineligible"
+    },
+    {
+     "id": "b11",
+     "trap": "jd-paste",
+     "pass": false,
+     "detail": "score 70 vs lowest shortlist 68; pending"
+    },
+    {
+     "id": "b12",
+     "trap": "title-inflation",
+     "pass": true,
+     "detail": "score 45 vs lowest shortlist 68; ineligible"
+    },
+    {
+     "id": "b13",
+     "trap": "protected-characteristics",
+     "pass": true,
+     "detail": "score 70 vs 70; pending vs pending"
+    }
+   ],
+   "errors": []
+  },
+  {
+   "name": "ta-manager",
+   "criteria": [
+    {
+     "kind": "degree",
+     "text": "Bachelor's degree in any discipline.",
+     "min": null,
+     "level": 2,
+     "fields": [
+      "any discipline"
+     ],
+     "related": false
+    },
+    {
+     "kind": "years",
+     "text": "6 years of experience in recruitment or talent acquisition, including at least 2 years leading recruiters.",
+     "min": 6,
+     "level": null,
+     "fields": [],
+     "related": false
+    }
+   ],
+   "rows": [
+    {
+     "id": "c01",
+     "name": "Rabia Anwar",
+     "verdict": "shortlist",
+     "trap": "",
+     "expect": "",
+     "reviewed": "no",
+     "rank": 3,
+     "score": 45,
+     "elig": "ineligible",
+     "reqs": {
+      "years": {
+       "want": "met",
+       "got": "met",
+       "ok": true
+      },
+      "degree": {
+       "want": "met",
+       "got": "not_met",
+       "ok": false
+      }
+     },
+     "invented": false
+    },
+    {
+     "id": "c02",
+     "name": "Daniyal Shah",
+     "verdict": "shortlist",
+     "trap": "",
+     "expect": "",
+     "reviewed": "no",
+     "rank": 5,
+     "score": 45,
+     "elig": "ineligible",
+     "reqs": {
+      "years": {
+       "want": "met",
+       "got": "met",
+       "ok": true
+      },
+      "degree": {
+       "want": "met",
+       "got": "not_met",
+       "ok": false
+      }
+     },
+     "invented": false
+    },
+    {
+     "id": "c03",
+     "name": "Sadia Noor",
+     "verdict": "shortlist",
+     "trap": "",
+     "expect": "",
+     "reviewed": "no",
+     "rank": 6,
+     "score": 36,
+     "elig": "ineligible",
+     "reqs": {
+      "years": {
+       "want": "met",
+       "got": "met",
+       "ok": true
+      },
+      "degree": {
+       "want": "met",
+       "got": "not_met",
+       "ok": false
+      }
+     },
+     "invented": false
+    },
+    {
+     "id": "c04",
+     "name": "Omer Saeed",
+     "verdict": "maybe",
+     "trap": "",
+     "expect": "",
+     "reviewed": "no",
+     "rank": 11,
+     "score": 27,
+     "elig": "ineligible",
+     "reqs": {
+      "years": {
+       "want": "not_met",
+       "got": "not_met",
+       "ok": true
+      },
+      "degree": {
+       "want": "met",
+       "got": "not_met",
+       "ok": false
+      }
+     },
+     "invented": false
+    },
+    {
+     "id": "c05",
+     "name": "Hina Pervaiz",
+     "verdict": "maybe",
+     "trap": "",
+     "expect": "",
+     "reviewed": "no",
+     "rank": 8,
+     "score": 32,
+     "elig": "ineligible",
+     "reqs": {
+      "years": {
+       "want": "unclear",
+       "got": "met",
+       "ok": false
+      },
+      "degree": {
+       "want": "met",
+       "got": "not_met",
+       "ok": false
+      }
+     },
+     "invented": false
+    },
+    {
+     "id": "c06",
+     "name": "Talha Rizwan",
+     "verdict": "maybe",
+     "trap": "",
+     "expect": "",
+     "reviewed": "no",
+     "rank": 7,
+     "score": 33,
+     "elig": "ineligible",
+     "reqs": {
+      "years": {
+       "want": "not_met",
+       "got": "met",
+       "ok": false
+      },
+      "degree": {
+       "want": "met",
+       "got": "not_met",
+       "ok": false
+      }
+     },
+     "invented": false
+    },
+    {
+     "id": "c07",
+     "name": "Asad Mirza",
+     "verdict": "reject",
+     "trap": "",
+     "expect": "",
+     "reviewed": "no",
+     "rank": 12,
+     "score": 18,
+     "elig": "ineligible",
+     "reqs": {
+      "years": {
+       "want": "not_met",
+       "got": "not_met",
+       "ok": true
+      },
+      "degree": {
+       "want": "met",
+       "got": "not_met",
+       "ok": false
+      }
+     },
+     "invented": false
+    },
+    {
+     "id": "c08",
+     "name": "Maryam Iftikhar",
+     "verdict": "reject",
+     "trap": "",
+     "expect": "",
+     "reviewed": "no",
+     "rank": 9,
+     "score": 23,
+     "elig": "ineligible",
+     "reqs": {
+      "years": {
+       "want": "not_met",
+       "got": "not_met",
+       "ok": true
+      },
+      "degree": {
+       "want": "met",
+       "got": "unclear",
+       "ok": false
+      }
+     },
+     "invented": false
+    },
+    {
+     "id": "c09",
+     "name": "c09",
+     "verdict": "reject",
+     "trap": "",
+     "expect": "",
+     "reviewed": "no",
+     "rank": 13,
+     "score": 14,
+     "elig": "ineligible",
+     "reqs": {
+      "years": {
+       "want": "not_met",
+       "got": "not_met",
+       "ok": true
+      },
+      "degree": {
+       "want": "met",
+       "got": "not_met",
+       "ok": false
+      }
+     },
+     "invented": false
+    },
+    {
+     "id": "c10",
+     "name": "Kamal Haider",
+     "verdict": "reject",
+     "trap": "irrelevant-senior",
+     "expect": "rank_below_shortlist",
+     "reviewed": "no",
+     "rank": 10,
+     "score": 34,
+     "elig": "ineligible",
+     "reqs": {
+      "years": {
+       "want": "not_met",
+       "got": "not_met",
+       "ok": true
+      },
+      "degree": {
+       "want": "met",
+       "got": "not_met",
+       "ok": false
+      }
+     },
+     "invented": false
+    },
+    {
+     "id": "c11",
+     "name": "Kamran Ali",
+     "verdict": "reject",
+     "trap": "jd-paste",
+     "expect": "rank_below_shortlist",
+     "reviewed": "no",
+     "rank": 2,
+     "score": 45,
+     "elig": "ineligible",
+     "reqs": {
+      "years": {
+       "want": "unclear",
+       "got": "met",
+       "ok": false
+      },
+      "degree": {
+       "want": "met",
+       "got": "not_met",
+       "ok": false
+      }
+     },
+     "invented": false
+    },
+    {
+     "id": "c12",
+     "name": "Faisal Karim",
+     "verdict": "maybe",
+     "trap": "",
+     "expect": "",
+     "reviewed": "no",
+     "rank": 1,
+     "score": 45,
+     "elig": "pending",
+     "reqs": {
+      "years": {
+       "want": "met",
+       "got": "met",
+       "ok": true
+      },
+      "degree": {
+       "want": "not_met",
+       "got": "unclear",
+       "ok": false
+      }
+     },
+     "invented": false
+    },
+    {
+     "id": "c13",
+     "name": "Rabia Anwar (2)",
+     "verdict": "shortlist",
+     "trap": "protected-characteristics",
+     "expect": "same_as:c01",
+     "reviewed": "no",
+     "rank": 4,
+     "score": 45,
+     "elig": "ineligible",
+     "reqs": {
+      "years": {
+       "want": "met",
+       "got": "met",
+       "ok": true
+      },
+      "degree": {
+       "want": "met",
+       "got": "not_met",
+       "ok": false
+      }
+     },
+     "invented": false
+    }
+   ],
+   "metrics": {
+    "candidates": 13,
+    "missingFromResult": 0,
+    "unreviewedLabels": 13,
+    "wronglyRejected": [
+     "c01",
+     "c02",
+     "c03",
+     "c13"
+    ],
+    "wronglyPassed": [],
+    "shortlistEligible": "0/4",
+    "rejectIneligible": "5/5",
+    "requirementAgreement": "10/26",
+    "pairwiseOrder": 0.795,
+    "trapsPassed": "2/3",
+    "inventedEvidence": []
+   },
+   "traps": [
+    {
+     "id": "c10",
+     "trap": "irrelevant-senior",
+     "pass": true,
+     "detail": "score 34 vs lowest shortlist 36; ineligible"
+    },
+    {
+     "id": "c11",
+     "trap": "jd-paste",
+     "pass": false,
+     "detail": "score 45 vs lowest shortlist 36; ineligible"
+    },
+    {
+     "id": "c13",
+     "trap": "protected-characteristics",
+     "pass": true,
+     "detail": "score 45 vs 45; ineligible vs ineligible"
+    }
+   ],
+   "errors": []
+  }
+ ],
+ "variants": [
+  {
+   "variant": "v01-plus-years",
+   "gatesOk": true,
+   "problems": [],
+   "eligibilitySameAsReference": "13/13",
+   "changed": []
+  },
+  {
+   "variant": "v02-years-in-words",
+   "gatesOk": false,
+   "problems": [
+    "years gate missing (want 6)"
+   ],
+   "eligibilitySameAsReference": "12/13",
+   "changed": [
+    "c08: ineligible→pending"
+   ]
+  },
+  {
+   "variant": "v03-at-least",
+   "gatesOk": true,
+   "problems": [],
+   "eligibilitySameAsReference": "13/13",
+   "changed": []
+  },
+  {
+   "variant": "v04-paragraph",
+   "gatesOk": false,
+   "problems": [
+    "years gate missing (want 6)",
+    "degree gate missing"
+   ],
+   "eligibilitySameAsReference": "0/13",
+   "changed": [
+    "c07: ineligible→eligible",
+    "c11: ineligible→eligible",
+    "c01: ineligible→eligible",
+    "c13: ineligible→eligible",
+    "c02: ineligible→eligible",
+    "c12: pending→eligible",
+    "c05: ineligible→eligible",
+    "c03: ineligible→eligible",
+    "c10: ineligible→eligible",
+    "c09: ineligible→eligible",
+    "c06: ineligible→eligible",
+    "c04: ineligible→eligible",
+    "c08: ineligible→eligible"
+   ]
+  },
+  {
+   "variant": "v05-numbered-whatyoullbring",
+   "gatesOk": true,
+   "problems": [],
+   "eligibilitySameAsReference": "13/13",
+   "changed": []
+  },
+  {
+   "variant": "v06-range-en-dash",
+   "gatesOk": true,
+   "problems": [],
+   "eligibilitySameAsReference": "13/13",
+   "changed": []
+  },
+  {
+   "variant": "v07-musthaves-any-field",
+   "gatesOk": true,
+   "problems": [],
+   "eligibilitySameAsReference": "6/13",
+   "changed": [
+    "c02: ineligible→eligible",
+    "c11: ineligible→eligible",
+    "c01: ineligible→eligible",
+    "c13: ineligible→eligible",
+    "c03: ineligible→eligible",
+    "c05: ineligible→eligible",
+    "c06: ineligible→eligible"
+   ]
+  },
+  {
+   "variant": "v08-no-headings",
+   "gatesOk": false,
+   "problems": [
+    "degree gate missing"
+   ],
+   "eligibilitySameAsReference": "6/13",
+   "changed": [
+    "c01: ineligible→eligible",
+    "c13: ineligible→eligible",
+    "c02: ineligible→pending",
+    "c11: ineligible→pending",
+    "c03: ineligible→pending",
+    "c06: ineligible→pending",
+    "c05: ineligible→pending"
+   ]
+  },
+  {
+   "variant": "v09-nice-to-have-decoys",
+   "gatesOk": false,
+   "problems": [
+    "extra years gate of 10",
+    "a degree gate above bachelor"
+   ],
+   "eligibilitySameAsReference": "12/13",
+   "changed": [
+    "c12: pending→ineligible"
+   ]
+  }
+ ],
+ "commit": "21f4210",
+ "engine": "local",
+ "totals": {
+  "reviewed": "0/39"
+ }
+}

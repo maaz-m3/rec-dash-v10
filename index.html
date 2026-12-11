@@ -264,6 +264,11 @@ button.bg-pwc-orange,button[class*="bg-[#FD5108]"]{box-shadow:0 5px 14px rgba(24
       </div>
     </div>
   </div>
+  <div class="glass-card rounded-2xl p-6" id="rubricIntake">
+    <span class="eyebrow">Job description rubric</span><h2 class="font-serif text-lg font-bold">What the engine will check and how it scores</h2>
+    <p class="text-xs text-pwc-grey mb-4 max-w-3xl">Built from the job description above using the same code the screening runs, and updated as you edit. Check the gates before running: anything flagged here will affect every candidate.</p>
+    <div id="rubricIntakeBody"></div>
+  </div>
   <div class="glass-card rounded-2xl p-6">
     <div class="flex flex-col md:flex-row md:items-start justify-between gap-4">
       <div class="max-w-xl"><span class="eyebrow">Eligibility criteria</span><h2 class="font-serif text-lg font-bold">Age identification · informational only</h2>
@@ -460,6 +465,13 @@ button.bg-pwc-orange,button[class*="bg-[#FD5108]"]{box-shadow:0 5px 14px rgba(24
       </div>
     </div>
   </div>
+  <div id="rp-rubric" class="hidden space-y-6">
+    <div class="glass-card rounded-2xl p-6">
+      <span class="eyebrow">Reports & Analytics</span><h3 class="font-serif text-xl font-bold">Scoring rubric</h3>
+      <p class="text-xs text-pwc-grey max-w-3xl mb-4">The rubric for the job description used in this run, and how each candidate's score was reached.</p>
+      <div id="rubricReportBody"></div>
+    </div>
+  </div>
 </section>
 </main>
 
@@ -483,6 +495,7 @@ button.bg-pwc-orange,button[class*="bg-[#FD5108]"]{box-shadow:0 5px 14px rgba(24
 <script src="js/11-cv-parser-v2.js"></script>
 <script src="js/12-screening-v3.js"></script>
 <script src="js/13-semantic-matcher-v4.js"></script>
+<script src="js/14-rubric.js"></script>
 
 
 

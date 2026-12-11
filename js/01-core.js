@@ -87,11 +87,12 @@ async function handleJDUpload(event) {
     state.jdText = p.text; $('jdTextInput').value = p.text; $('jdCharCount').innerText = `${p.text.length.toLocaleString()} chars`;
     $('jdFileName').innerText = file.name; $('jdFileBadge').classList.remove('hidden');
     if (!$('jobTitleInput').value) $('jobTitleInput').value = file.name.replace(/\.[^/.]+$/, '').replace(/[_-]/g, ' ');
+    if (typeof rbRefreshIntake === 'function') rbRefreshIntake();
     showToast('Job Description imported.', 'success');
   } catch (err) { showToast(err.message || 'Failed to parse JD.', 'error'); }
   event.target.value = '';
 }
-function clearJD() { state.jdText = ''; $('jdTextInput').value = ''; $('jdFileBadge').classList.add('hidden'); $('jdCharCount').innerText = '0 chars'; }
+function clearJD() { state.jdText = ''; $('jdTextInput').value = ''; $('jdFileBadge').classList.add('hidden'); $('jdCharCount').innerText = '0 chars'; if (typeof rbRefreshIntake === 'function') rbRefreshIntake(); }
 function setupDragAndDrop() {
   const z = $('cvDropZone'); if (!z) return;
   ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(n => z.addEventListener(n, e => { e.preventDefault(); e.stopPropagation(); }));

@@ -141,6 +141,7 @@ async function runRecruitmentAnalysis() {
   if (!cvs.length) { showToast('Please upload at least one candidate CV.', 'warning'); return; }
 
   state.jobId = makeJobId(jobTitle, jdText);
+  state.runJD = { title: jobTitle, jd: jdText };   // the rubric tab shows the JD this run actually used
   const ctx = buildJDContext(jobTitle, jdText);
   const loader = $('analysisLoader'), bar = $('loaderProgressBar'), status = $('loaderStatusText');
   loader.classList.remove('hidden'); loader.classList.add('flex');
