@@ -1,0 +1,11 @@
+{
+  "name": "talentlens",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "eval": "node tests/eval/run.mjs"
+  },
+  "devDependencies": {
+    "puppeteer-core": "25.9.0"
+  }
+}

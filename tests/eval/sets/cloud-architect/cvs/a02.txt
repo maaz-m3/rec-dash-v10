@@ -1,0 +1,24 @@
+FARHAN QURESHI
+Cloud and Infrastructure Leader
+farhan.q@example.com | Lahore
+
+WORK HISTORY
+
+Cloud Practice Lead
+Netsol Technologies
+2017 – Present
+• Built the cloud practice from 3 to 12 consultants.
+• Architected multi-account AWS and Azure landing zones with Terraform and GitOps.
+• Advised CIOs and CFOs on FinOps; client savings averaged 30% in year one.
+• Introduced ISO 27001-aligned controls for enterprise data and ML platforms.
+
+Infrastructure Consultant
+EY
+2012 – 2017
+• Ran infrastructure assessments and cloud readiness reviews for 20+ enterprises.
+
+EDUCATION
+
+BE Computer Systems Engineering
+NED University of Engineering and Technology
+2011

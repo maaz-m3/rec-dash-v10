@@ -1,0 +1,17 @@
+Role: Talent Acquisition Manager
+Company: Northwind Software (fictional), Karachi
+
+Overview:
+Northwind is a 600-person product company hiring across engineering, product and sales. The Talent Acquisition Manager owns hiring end to end and leads a team of three recruiters.
+
+Responsibilities:
+- Own the annual hiring plan with department heads and track progress every week.
+- Run full-cycle hiring for engineering, product and sales roles, from intake to offer.
+- Build sourcing channels, including referrals, university partnerships and outbound search.
+- Lead and coach a team of three recruiters.
+- Report hiring metrics such as time to hire, offer acceptance rate and source of hire.
+
+Requirements:
+- Bachelor's degree in any discipline.
+- A minimum of six years of experience in recruitment or talent acquisition, including at least two years leading recruiters.
+- Hands-on experience with an applicant tracking system such as Workable, Greenhouse or Lever.

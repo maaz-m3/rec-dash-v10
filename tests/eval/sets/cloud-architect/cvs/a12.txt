@@ -1,0 +1,11 @@
+Hamza Butt
+Founder & CEO, CloudNova
+
+EXPERIENCE
+Founder & CEO, CloudNova (sole proprietor) | Jan 2023 – Present
+- Freelance AWS set-ups for small online shops.
+Junior DevOps Engineer, Techlogix | Jul 2019 – Dec 2022
+- Maintained Jenkins pipelines and wrote Terraform for test environments.
+
+EDUCATION
+BS Computer Science, University of Lahore, 2019

@@ -1,0 +1,7 @@
+{
+  "about": "Every file here states the same hard requirements as ../../sets/ta-manager/jd.txt in different words or layout. The engine should extract the same gates from each and give the ta-manager CVs the same eligibility verdicts as with the reference JD.",
+  "reference": "../../sets/ta-manager/jd.txt",
+  "cvSet": "ta-manager",
+  "gates": { "minYears": 6, "degreeLevel": "bachelor", "degreeAnyField": true },
+  "notes": { "v09-nice-to-have-decoys": "The 10 years and the master's degree are nice-to-haves and must NOT become gates." }
+}

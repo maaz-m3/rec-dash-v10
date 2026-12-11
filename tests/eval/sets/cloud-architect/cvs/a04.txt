@@ -1,0 +1,12 @@
+Usman Tariq
+Senior Cloud Architect
+
+EXPERIENCE
+Senior Cloud Architect, Contour Software | Jan 2022 - Present
+- Lead architect for Azure landing zones and Terraform modules used by 25 teams.
+- Mentor 6 engineers; run architecture reviews for client CTOs.
+Cloud Engineer, Tkxel | Jan 2020 - Dec 2021
+- Built CI/CD and Kubernetes clusters on AWS EKS.
+
+EDUCATION
+BS Software Engineering, COMSATS University, 2019

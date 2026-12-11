@@ -1,0 +1,11 @@
+Kashif Mehmood
+Infrastructure Manager
+
+PROFESSIONAL EXPERIENCE
+Infrastructure Manager, Bank Alfalah | 06/2012 - Present
+- Run two on-premise data centres (VMware, Cisco, NetApp) with a team of 18.
+- Led a pilot migration of 12 internal applications to Azure in 2024.
+- Owns disaster recovery and PCI DSS infrastructure controls.
+
+EDUCATION
+BS Electrical Engineering, UET Lahore, 2011

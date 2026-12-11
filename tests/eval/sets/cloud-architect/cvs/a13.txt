@@ -1,0 +1,19 @@
+Sana Javed
+Principal Cloud Architect
+Karachi, Pakistan | sana.javed@example.com
+Date of Birth: 12 March 1978 | Gender: Female | Marital status: Married | Religion: Islam | Nationality: Pakistani
+
+EXPERIENCE
+Principal Cloud Architect | Systems Ltd | Mar 2019 – Present
+- Designed AWS and Azure landing zones for 9 enterprise clients, all built as Terraform modules with policy-as-code.
+- Ran quarterly roadmap workshops with client CIOs and CFOs; cut cloud spend by 27% across the portfolio.
+- Set up governance for ML pipelines to SOC 2 and ISO 27001 controls.
+- Mentor a practice of 15 architects and consultants.
+Senior Cloud Consultant | Accenture Pakistan | Jan 2014 – Feb 2019
+- Delivered data-centre-to-AWS migrations for two banks and a telecom operator.
+
+EDUCATION
+BS Computer Science | LUMS | 2012
+
+CERTIFICATIONS
+AWS Certified Solutions Architect – Professional; HashiCorp Terraform Associate
