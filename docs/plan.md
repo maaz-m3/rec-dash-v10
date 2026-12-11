@@ -1,9 +1,9 @@
 # Project plan
-What has been built, what is next and what is waiting on someone. Last updated: 2026-12-10
+What has been built, what is next and what is waiting on someone. Last updated: 2026-12-11
 
 ## Where things stand
 
-TalentLens runs as a static page with 13 script files plus one Cloudflare Pages Function. A full screening run works end to end: upload, Gemini scoring with a local fallback, eligibility, ranking, cost-benefit and exports. The repo is `maaz-m3/rec-dash-v10`, and `main` is owned by its maintainer. Work in progress happens on the `manahil/dev` branch. It is on GitHub and is pushed by the collaborator account `shaikhmanahil7-cpu`.
+TalentLens runs as a static page with 14 script files plus one Cloudflare Pages Function. A full screening run works end to end: upload, Gemini scoring with a local fallback, eligibility, ranking, cost-benefit and exports. The repo is `maaz-m3/rec-dash-v10`, and `main` is owned by its maintainer. Work in progress happens on the `manahil/dev` branch. It is on GitHub and is pushed by the collaborator account `shaikhmanahil7-cpu`.
 
 ## Next
 
@@ -12,6 +12,7 @@ TalentLens runs as a static page with 13 script files plus one Cloudflare Pages 
 | Deploy `manahil/dev` to a separate Cloudflare Pages project | Manahil | Waiting on a Cloudflare login and a Gemini API key |
 | Restructure the code (below) | Manahil | Step 1 done 2026-12-10; steps 2–4 not started |
 | Fix the screening engine findings ([review](reviews/2026-12-10-screening-engine-review.md)) | Manahil | Suggested changes written 2026-12-10; none applied; product scope question open for Maaz |
+| JD rubric: show the gates, the five areas and how each is measured for every JD, plus a per-candidate score sheet | Manahil | Built 2026-12-11 (`js/14-rubric.js`); display only, eval scores unchanged |
 
 ## Proposed restructure
 

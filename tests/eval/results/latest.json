@@ -1,5 +1,5 @@
 {
- "when": "2026-12-11 12:15",
+ "when": "2026-12-11 12:26",
  "sets": [
   {
    "name": "cloud-architect",
@@ -388,9 +388,7 @@
      "detail": "score 77 vs 77; eligible vs eligible"
     }
    ],
-   "errors": [
-    "tailwind is not defined"
-   ]
+   "errors": []
   },
   {
    "name": "exams-director",
@@ -1266,7 +1264,7 @@
    ]
   }
  ],
- "commit": "68a18e6",
+ "commit": "21f4210",
  "engine": "local",
  "totals": {
   "reviewed": "0/39"

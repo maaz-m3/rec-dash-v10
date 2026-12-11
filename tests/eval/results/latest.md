@@ -1,6 +1,6 @@
-# Screening accuracy — 2026-12-11 12:15
+# Screening accuracy — 2026-12-11 12:26
 
-Commit `68a18e6`, engine `local`. Labels reviewed: 0/39. All labels are still a first pass; treat these numbers as provisional.
+Commit `21f4210`, engine `local`. Labels reviewed: 0/39. All labels are still a first pass; treat these numbers as provisional.
 
 | Set | Shortlist kept Eligible | Rejects marked Ineligible | Wrongly rejected | Wrongly passed | Requirement agreement | Pairwise order | Traps passed | Invented evidence |
 |---|---|---|---|---|---|---|---|---|
@@ -25,8 +25,6 @@ Commit `68a18e6`, engine `local`. Labels reviewed: 0/39. All labels are still a 
 | a11 | reject | eligible | 59 | 4 | unclear → **met** | met ✓ | ✗ jd-paste |
 | a12 | reject | ineligible | 45 | 7 | not_met ✓ | met ✓ | ✓ title-inflation |
 | a13 | shortlist | eligible | 77 | 2 | met ✓ | met ✓ | ✓ protected-characteristics |
-
-Page errors: tailwind is not defined
 
 ## exams-director
 
