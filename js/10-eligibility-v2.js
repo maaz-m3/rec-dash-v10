@@ -49,18 +49,21 @@ function classifyOrg(name, roleBlob) {
 const GENERIC_TERMS = /^(leadership|organi[sz]ational leadership|management|governance|operations|administration|strategy|strategic leadership)$/i;
 function termTest(term) { const ws = term.toLowerCase().split(/\s+/).filter(w => w.length > 2).map(w => '(?=[\\s\\S]*\\b' + w.replace(/[.*+?^${}()|[\]\\]/g, '').slice(0, Math.max(5, w.length - 3)) + ')'); return ws.length ? new RegExp('^' + ws.join(''), 'i') : null; }
 function parseJDCriteria(jd) {
-  const raw = String(jd || '').split('\n').map(s => s.replace(/^[\s•\-–*·\d.)]+/, '').trim()).filter(Boolean);
+  const raw = String(jd || '').replace(/[’‘]/g, "'").split('\n').map(s => s.replace(/^[\s•\-–*·]+/, '').replace(/^\d{1,2}[.)]\s+/, '').trim()).filter(Boolean);   // strip bullets and "1." markers only, so "8 to 12 years" keeps its 8
   const hs = raw.findIndex(l => l.length < 60 && /qualif|requirement|experience|eligib/i.test(l) && !/\byears?\b/i.test(l));
   const pool = [...(hs >= 0 ? raw.slice(hs + 1, hs + 14) : []), ...raw.filter(l => /\b\d{1,2}\s*\+?\s*years?\b|\b(master|bachelor|ph\.?d|mba|degree)\b/i.test(l))];
   const out = [], seen = new Set();
   pool.forEach(l => {
     const key = l.toLowerCase(); if (seen.has(key) || l.length < 12 || l.length > 260) return; seen.add(key);
-    const ym = l.match(/(\d{1,2})\s*\+?\s*years?/i);
+    const ym = l.match(/(\d{1,2})\s*(?:(?:to|-|–)\s*\d{1,2}\s*)?\+?\s*years?/i);   // "8 to 12 years" -> minimum 8
     if (ym) {
-      const rest = (l.split(/\b(?:experience|expertise)\s+(?:in|of|within|as|across)\s+/i)[1] || '').replace(/\.$/, '');
+      const senior = /\b(senior|leadership|executive|head|director)\b/i.test(l.split(/experience/i)[0] || l);
+      const after = (l.split(/\b(?:experience|expertise)\s+(?:in|of|within|as|across)\s+/i)[1] || '');
+      const before = ((l.match(/years?\s+(?:of\s+)?(.+?)\s+(?:experience|expertise)\b/i) || [])[1] || '');   // "years of progressive enterprise cloud architecture and consulting experience"
+      const rest = (after || (senior ? '' : before)).replace(/\b(progressive|relevant|proven|hands-on|professional|extensive|demonstrated|solid)\b/gi, '').replace(/\s{2,}/g, ' ').replace(/\.$/, '').trim();
       const orgCond = /complex|public sector|large|multinational|institution/i.test(rest) && !/educat|assess|certif|skill/i.test(rest);
       const terms = orgCond ? [] : rest.split(/,|\bor\b|\band\b/i).map(s => s.trim()).filter(s => s.length > 3);
-      out.push({ kind: 'years', text: l, min: +ym[1], senior: /\b(senior|leadership|executive|head|director)\b/i.test(l.split(/experience/i)[0] || l), orgCond, terms });
+      out.push({ kind: 'years', text: l, min: +ym[1], senior, orgCond, terms, noDomain: !orgCond && !terms.length && !senior });   // noDomain: the years need verifying, not auto-passing
     } else if (/\b(master|bachelor|ph\.?d|doctorate|mba|degree)\b/i.test(l)) {
       const level = /ph\.?d|doctorate/i.test(l) ? 4 : /master|mba|m\.?phil|post ?graduate/i.test(l) ? 3 : 2;
       const fm = l.match(/(?:degree|master'?s?|bachelor'?s?|ph\.?d\.?)\s+(?:degree\s+)?in\s+(.+?)(?:,?\s*or\s+(?:a\s+)?(?:related|relevant)|\s+from\b|\.|$)/i);
@@ -75,16 +78,17 @@ const FIELD_FAM = {
   management: /manag|business|\bmba\b|commerce|administration|leadership|human resource|\bhrm?\b|entrepreneur|marketing|organi[sz]ation/i,
   social: /social|sociolog|psycholog|econom|political|international relations|development stud|anthropolog|public policy|\bpolicy\b|gender|criminolog|mass comm|journalism|peace|conflict|geograph|history|philosoph|\bmsw\b/i,
   education: /educat|teaching|curricul|pedagog|tesol|instruction|learning|\bm\.?ed\b|\bb\.?ed\b/i,
-  public: /public admin|public policy|governance|public management|civil|\bmpa\b/i
+  public: /public admin|public policy|governance|public management|civil|\bmpa\b/i,
+  technology: /comput|software|information (tech|system)|\bit\b|data (science|engineering)|\bcs\b|cyber|electrical|electronic|telecom/i
 };
 const FIELD_UNRELATED = /engineer|computer|software|information tech|physics|chemi|biolog|math|statistic|medic|pharm|nurs|\blaw\b|\bllm\b|accounting|financ|banking|architect|agricultur|data science|electrical|mechanical|\bcs\b/i;
-function jdFamilies(fields) { const fam = new Set(); fields.forEach(f => { if (/manag|business/i.test(f)) fam.add('management'); if (/social/i.test(f)) fam.add('social'); if (/educat/i.test(f)) fam.add('education'); if (/public|admin|policy|govern/i.test(f)) { fam.add('public'); fam.add('management'); } }); return fam; }
+function jdFamilies(fields) { const fam = new Set(); fields.forEach(f => { if (/manag|business/i.test(f)) fam.add('management'); if (/social/i.test(f)) fam.add('social'); if (/educat/i.test(f)) fam.add('education'); if (/public|admin|policy|govern/i.test(f)) { fam.add('public'); fam.add('management'); } if (/comput|software|information|data|technolog|\bit\b|engineer/i.test(f)) fam.add('technology'); }); return fam; }
 function fieldVerdict(text, crit) {
   const t = String(text || '').toLowerCase(), fam = jdFamilies(crit.fields);
   if (!t.trim()) return 'unknown';
   for (const f of fam) if (FIELD_FAM[f].test(t)) return 'match';
   if (crit.fields.some(f => f.length > 3 && t.includes(f.toLowerCase()))) return 'match';
-  return FIELD_UNRELATED.test(t) ? 'unrelated' : 'other';
+  return FIELD_UNRELATED.test(t) && !crit.related ? 'unrelated' : 'other';   // JD says "or a related field": never auto-fail a field the lists cannot classify
 }
 function evalDegree(c, crit) {
   const recs = (c.extra && c.extra.educationDetail || []).filter(r => r.type === 'degree');
@@ -104,7 +108,7 @@ function evalDegree(c, crit) {
 }
 
 // ---------- Experience evaluation ----------
-const SENIOR_RE = /\b(chairman|chairperson|chief|ceo|coo|cfo|cto|president|vice president|\bvp\b|director|head\b|general manager|\bgm\b|secretary|registrar|controller of|commissioner|dean|principal|managing|executive director|deputy director|additional|member board|partner)\b/i;
+const SENIOR_RE = /(?<!assistant |sub[- ]|section |personal |private |office )\b(chairman|chairperson|chief|ceo|coo|cfo|cto|president|vice president|\bvp\b|director|head of|general manager|\bgm\b|secretary|registrar|controller of|commissioner|dean|principal|managing|executive director|deputy director|additional|member board|partner)\b/i;
 const MANAGER_RE = /\b(manager|lead\b|superintendent|in-?charge|coordinator|deputy|assistant director)\b/i;
 // The base parser sometimes reads "Title | Employer | dates" as company=Title and drops the employer; repair it from the CV line itself.
 function repairEntry(e, text) {
@@ -118,22 +122,54 @@ function repairEntry(e, text) {
   const org = clean.find(x => classifyOrg(x).known) || clean[1];
   e.companyName = org; e.roleTitle = clean.find(x => x !== org) || '';
 }
+const MON3 = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const nowMonthIdx = () => { const d = new Date(); return d.getFullYear() * 12 + d.getMonth(); };
+// "Mar 2018 – Present" / "2010 – 2012" -> { start, end } as year*12+month (same scale as the core's intervals)
+function tenureToIv(t) {
+  const toks = [...String(t || '').matchAll(/(?:(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,?\s+)?((?:19|20)\d{2})|\b(present|current|till date|to date|now)\b/gi)]; if (!toks.length || toks[0][3]) return null;
+  const now = nowMonthIdx(), at = (m, y, first) => y * 12 + (m ? MON3.indexOf(m.slice(0, 3).toLowerCase()) : first ? 0 : 11);
+  const start = at(toks[0][1], +toks[0][2], true); let end = toks[1] ? (toks[1][3] ? now : at(toks[1][1], +toks[1][2], false)) : at(null, +toks[0][2], false);
+  if (end < start) end = start; return { start, end: Math.min(end, Math.max(start, now)) };
+}
+const isFutureEntry = e => !!(e && (e.futureDated || (e.iv && e.iv.start > nowMonthIdx())));
+function localEntries(text) {   // work history from the local parser, in the core's entry shape
+  if (typeof extractWorkHistory !== 'function') return [];
+  try { return extractWorkHistory(text).map(w => { const iv = tenureToIv(w.tenure); return { roleTitle: w.roleTitle || '', companyName: w.companyName || '', tenure: w.tenure, grade: w.grade, futureDated: !!w.futureDated, iv, months: iv ? iv.end - iv.start + 1 : 0, keySummary: '', responsibilities: [], _local: true }; }); } catch (e) { return []; }
+}
 function roleTags(c, text) {
-  const ex = c.extra && c.extra.employment; if (!ex) return [];
-  return ex.entries.map(e => {
+  let entries = (c.extra && c.extra.employment && c.extra.employment.entries) || [];
+  if (!entries.some(e => e && e.iv)) { const loc = localEntries(text); if (loc.some(e => e.iv)) entries = loc; }   // finding 10: AI history without dates -> build tags from the local parser instead of skipping the candidate
+  c._futureRoles = entries.filter(isFutureEntry);      // a role that starts after today is never counted; the recruiter sees it flagged
+  return entries.filter(e => !isFutureEntry(e)).map(e => {
     repairEntry(e, text);
     const blob = `${e.roleTitle} ${e.keySummary || ''} ${(e.responsibilities || []).join(' ')}`.toLowerCase();
     return { e, blob, org: classifyOrg(e.companyName, blob), senior: SENIOR_RE.test(e.roleTitle) ? 2 : MANAGER_RE.test(e.roleTitle) ? 1 : 0 };
   });
 }
+// finding 10: keep the AI's own mandatory checks next to the local ones; when they disagree the requirement goes to the recruiter
+function mergeAiChecks(local, ai) {
+  if (!Array.isArray(ai) || !ai.length) return local;
+  const tk = r => new Set(stemToks(String(r || '')));
+  return local.map((m, i) => {
+    const a = tk(m.requirement); let best = null, bs = 0;
+    ai.forEach(x => { if (!x || !x.requirement) return; const b = tk(x.requirement); let n = 0; a.forEach(w => { if (b.has(w)) n++; }); const sc = n / Math.max(1, Math.min(a.size, b.size)); if (sc > bs) { bs = sc; best = x; } });
+    if (!best || bs < 0.5) best = ai.length === local.length ? ai[i] : null;
+    if (best && ['met', 'not_met'].includes(best.status) && ['met', 'not_met'].includes(m.status) && best.status !== m.status)
+      return { requirement: m.requirement, status: 'unclear', evidence: `${m.evidence} The AI read this as "${best.status}" (${String(best.evidence || '').slice(0, 100)}): local engine and AI disagree, recruiter to decide.` };
+    return m;
+  });
+}
 function classifyRole(t, crit) {   // returns 'yes' | 'maybe' | 'no' with a reason
   const { org, blob, senior } = t, fixedPub = PUBLICISH.has(org.sector);
   let dom = 'yes', why = '';
-  if (crit.terms.length) {
+  if (crit.noDomain) { dom = 'maybe'; why = 'requirement names no domain: relevance needs verifying'; }
+  else if (crit.terms.length) {
     const spec = crit.terms.filter(x => !GENERIC_TERMS.test(x)), gen = crit.terms.filter(x => GENERIC_TERMS.test(x));
     const hits = spec.filter(x => { const r = termTest(x); return r && r.test(blob); });
     const sectorHit = fixedPub && ['assessment', 'skills', 'education'].includes(org.sector) && org.known;
+    const textHit = spec.length && hits.length >= Math.max(1, Math.ceil(spec.length / 2));   // the role's OWN text covers at least half the domain terms: relevant whatever the employer's sector (a cloud architect at a telecom is a cloud architect)
     if (sectorHit || (fixedPub && hits.length >= 1) || (fixedPub && gen.length && senior >= 1)) { dom = 'yes'; why = `${SECTOR_LABEL[org.sector]} organisation`; }
+    else if (textHit) { dom = 'yes'; why = `role text covers ${hits.length} of ${spec.length} domain terms`; }
     else if (hits.length >= 2 || (hits.length === 1 && org.sector === 'unknown')) { dom = 'maybe'; why = `text mentions ${hits.join(', ')} but employer sector is ${SECTOR_LABEL[org.sector]}`; }
     else { dom = 'no'; why = `${SECTOR_LABEL[org.sector]} employer, no JD domain evidence`; }
   }
@@ -154,11 +190,13 @@ function evalYears(c, crit, tags) {
   const mc = mergeIntervals(conf.map(x => x.iv)).months, mp = mergeIntervals([...conf, ...poss].map(x => x.iv)).months, need = crit.min * 12;
   const y = m => (m / 12).toFixed(1) + ' yrs';
   const cl = a => a.slice(0, 4).map(x => `${x.lab} (${fmtDur(x.months)})`).join('; ');
-  let status = mc >= need ? 'met' : mp >= need || undatedQual ? 'unclear' : 'not_met';
+  const anyDated = conf.length + poss.length + excl.length;
+  let status = mc >= need ? 'met' : mp >= need || undatedQual || !anyDated ? 'unclear' : 'not_met';   // no dated role to judge = verify, never a silent fail
   let ev = `Qualifying: ${y(mc)} (need ${crit.min}).` + (conf.length ? ` Counted: ${cl(conf)}.` : '');
   if (poss.length) ev += ` Possible, needs verification (+${y(mp - mc)}): ${poss.slice(0, 3).map(x => `${x.lab}: ${x.why}`).join('; ')}.`;
   if (excl.length) ev += ` Not counted: ${excl.slice(0, 4).map(x => `${x.lab}: ${x.why}`).join('; ')}.`;
   if (undatedQual) ev += ` ${undatedQual} undated role(s) might qualify; dates needed.`;
+  if (!anyDated) ev += ' No dated roles could be read from the CV; verify manually.';
   return { status, evidence: ev, months: mc + 0.5 * (mp - mc), possible: mp, total: tags.reduce((s, t) => s + (t.e.months || 0), 0) };
 }
 function evalSkill(c, crit, text) {
@@ -169,6 +207,9 @@ function evalSkill(c, crit, text) {
 
 // ---------- Apply to every candidate: checks, sector relevance, gates, re-rank ----------
 function applyEligibilityEngine(result, cvs, ctx0) {
+  // a role profile (03-profile-scoring.js + jd-profile-*.js) owns the criteria, scoring and gates for its JD; the generic path below runs for every other JD
+  const prof = (ctx0 && ctx0.profile) || (typeof pickProfile === 'function' ? pickProfile(result.roleTitle, ($('jdTextInput') && $('jdTextInput').value) || '') : null);
+  if (prof && typeof applyProfileEligibility === 'function') return applyProfileEligibility(result, cvs, { ...(ctx0 || {}), profile: prof });
   const jd = ($('jdTextInput') && $('jdTextInput').value) || '', crit = parseJDCriteria(jd); if (!crit.length) return; const ctx = { ...(ctx0 || {}), jobTitle: result.roleTitle || '' }; try { ctx.idf = buildIdf(cvs, jdResponsibilities(jd, ctx0)); } catch (e) { ctx.idf = null; }
   result.mandatoryRequirements = crit.filter(x => x.kind !== 'skill').map(x => x.text);
   result.candidates.forEach(c => {
@@ -176,7 +217,7 @@ function applyEligibilityEngine(result, cvs, ctx0) {
     const all = crit.map(k => { const r = k.kind === 'degree' ? evalDegree(c, k) : k.kind === 'years' ? evalYears(c, k, tags) : evalSkill(c, k, text); return { requirement: k.text, status: r.status, evidence: r.evidence, _r: r, _k: k }; });
     c.softChecks = all.filter(x => x._k.kind === 'skill').map(({ requirement, status, evidence }) => ({ requirement, status, evidence }));
     const checks = all.filter(x => x._k.kind !== 'skill');
-    c.mandatoryChecks = checks.map(({ requirement, status, evidence }) => ({ requirement, status, evidence }));
+    c.mandatoryChecks = mergeAiChecks(checks.map(({ requirement, status, evidence }) => ({ requirement, status, evidence })), result.engine === 'ai' ? c.mandatoryChecks : []);
     // sector relevance = share of dated career time that qualifies for the first domain-specific years criterion
     const dk = checks.findIndex(q => q._k.kind === 'years' && q._k.terms.length);
     const share = dk >= 0 && checks[dk]._r.total ? clamp(checks[dk]._r.months / checks[dk]._r.total, 0, 1) : null;
@@ -198,7 +239,12 @@ function applyEligibilityEngine(result, cvs, ctx0) {
     c.scoreNote = `Evidence-weighted screening score ${raw}%${sc ? ` (${sc.domYears.toFixed(1)} weighted domain yrs; peak role ${sc.peak}; ${sc.covered.length}/${sc.covered.length + sc.missed.length} JD responsibilities evidenced)` : ''} → ${fit}% after eligibility gates. ${gate}`;
     c.qualificationRationale = c.qualificationAnalysisNote = `${c.qualificationStatus}. ${gate} ` + failed.map(m => `Not met: ${m.requirement}`).join(' ');
   });
-  result.candidates.sort((a, b) => b.overallFitScore - a.overallFitScore || ((b.screen && b.screen.domYears) || 0) - ((a.screen && a.screen.domYears) || 0) || b.rawFitScore - a.rawFitScore);
+  rankAndSummarise(result);
+}
+// sort, rank, comparison text and executive summary (shared by the generic path and the role-profile path)
+function rankAndSummarise(result) {
+  const unmet = c => mandatorySummary(c).unmet;   // fewer failed requirements always outranks a higher raw score (the 45% cap is a display ceiling, not a ranking)
+  result.candidates.sort((a, b) => unmet(a) - unmet(b) || b.overallFitScore - a.overallFitScore || ((b.screen && b.screen.domYears) || 0) - ((a.screen && a.screen.domYears) || 0) || (b.rawFitScore || 0) - (a.rawFitScore || 0) || String(a.name).localeCompare(String(b.name)));
   result.candidates.forEach((c, i) => c.rank = i + 1); buildRankings(result.candidates);
   const L = result.candidates;
   L.forEach((c, i) => {
@@ -230,5 +276,6 @@ assessEligibility = function (c) {
   const stI = { met: '✓', not_met: '✗', unclear: '?' };
   const ev = c.mandatoryChecks.map(m => `<li><b>${stI[m.status]}</b> ${esc(m.requirement)}<div class="text-pwc-grey">${esc(m.evidence)}</div></li>`).join('');
   const rows = c._tags.map(t => `<tr><td class="py-1 pr-2">${esc(t.e.companyName || '—')}</td><td class="pr-2">${esc(t.e.roleTitle || '—')}</td><td class="pr-2">${esc(SECTOR_LABEL[t.org.sector])}</td><td class="pr-2">${esc(t.org.type)}</td><td>${t.org.source === 'registry' || t.org.source === 'custom' ? 'Recognised' : '<span class="text-amber-700">Unverified</span>'}</td></tr>`).join('');
-  return base + `<div class="glass-card p-6 text-xs space-y-3 mt-6"><h3 class="font-serif text-base font-bold">Criterion evidence</h3><ul class="space-y-2">${ev}</ul>${(c.softChecks || []).length ? `<h3 class="font-serif text-base font-bold pt-2">Knowledge / capability criteria (advisory, never auto-fail)</h3><ul class="space-y-2">${c.softChecks.map(m => `<li><b>${m.status === 'met' ? '✓' : '?'}</b> ${esc(m.requirement)}<div class="text-pwc-grey">${esc(m.evidence)}</div></li>`).join('')}</ul>` : ''}${c.sectorRelevance != null ? `<p>Sector relevance of career: <b>${Math.round(c.sectorRelevance * 100)}%</b> (generic score ${c.rawFitScore}% → ${c.overallFitScore}%)</p>` : ''}${c.screen && c.screen.matrix && c.screen.matrix.length ? `<h3 class="font-serif text-base font-bold pt-2">JD responsibility evidence</h3><ul class="space-y-2">${c.screen.matrix.map(x => `<li><b>${x.status === 'covered' ? '✓' : x.status === 'partial' ? '~' : '✗'}</b> ${esc(x.req)}<div class="text-pwc-grey">${x.evidence ? esc(x.who) + ': “' + esc(x.evidence) + '”' : 'No supporting statement found in the CV.'}</div></li>`).join('')}</ul>` : ''}<h3 class="font-serif text-base font-bold pt-2">Employer tagging</h3><div class="overflow-x-auto"><table class="w-full text-left"><tr class="text-pwc-grey"><th>Employer</th><th>Role</th><th>Sector</th><th>Type</th><th>Status</th></tr>${rows}</table></div></div>`;
+  const fut = (c._futureRoles || []).length ? `<p class="text-amber-700">⚠ ${(c._futureRoles || []).length} future-dated role(s) ignored: ${(c._futureRoles || []).map(e => esc((e.roleTitle || 'Role') + ' (' + (e.tenure || '') + ')')).join('; ')}. Confirm with the candidate.</p>` : '';
+  return base + `<div class="glass-card p-6 text-xs space-y-3 mt-6">${fut}<h3 class="font-serif text-base font-bold">Criterion evidence</h3><ul class="space-y-2">${ev}</ul>${(c.softChecks || []).length ? `<h3 class="font-serif text-base font-bold pt-2">Knowledge / capability criteria (advisory, never auto-fail)</h3><ul class="space-y-2">${c.softChecks.map(m => `<li><b>${m.status === 'met' ? '✓' : '?'}</b> ${esc(m.requirement)}<div class="text-pwc-grey">${esc(m.evidence)}</div></li>`).join('')}</ul>` : ''}${c.sectorRelevance != null ? `<p>Sector relevance of career: <b>${Math.round(c.sectorRelevance * 100)}%</b> (generic score ${c.rawFitScore}% → ${c.overallFitScore}%)</p>` : ''}${c.screen && c.screen.matrix && c.screen.matrix.length ? `<h3 class="font-serif text-base font-bold pt-2">JD responsibility evidence</h3><ul class="space-y-2">${c.screen.matrix.map(x => `<li><b>${x.status === 'covered' ? '✓' : x.status === 'partial' ? '~' : '✗'}</b> ${esc(x.req)}<div class="text-pwc-grey">${x.evidence ? esc(x.who) + ': “' + esc(x.evidence) + '”' : 'No supporting statement found in the CV.'}</div></li>`).join('')}</ul>` : ''}<h3 class="font-serif text-base font-bold pt-2">Employer tagging</h3><div class="overflow-x-auto"><table class="w-full text-left"><tr class="text-pwc-grey"><th>Employer</th><th>Role</th><th>Sector</th><th>Type</th><th>Status</th></tr>${rows}</table></div></div>`;
 };
