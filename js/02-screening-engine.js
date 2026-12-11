@@ -143,20 +143,20 @@ const hasDomain = (s, terms) => {
 };
 
 // Split CV text into dated role blocks (header line with a date range + the lines under it)
-const DATE_RANGE_RE = /\b(?:19|20)\d{2}\b\s*(?:[–—-]|to)\s*(?:present|current|now|(?:19|20)\d{2}|[A-Za-z]{3,9}\.?\s*(?:19|20)\d{2})/i;
-function roleBlocks(text) {
+const SE_DATE_RANGE_RE = /\b(?:19|20)\d{2}\b\s*(?:[–—-]|to)\s*(?:present|current|now|(?:19|20)\d{2}|[A-Za-z]{3,9}\.?\s*(?:19|20)\d{2})/i;
+function seRoleBlocks(text) {
   const blocks = []; let cur = null, inEdu = false;
   for (const raw of text.split('\n')) {
     const l = raw.trim(); if (!l) continue;
     if (/^[A-Z][A-Z &/]{3,}$/.test(l)) { inEdu = /EDUCATION|QUALIFICATION|CERTIF|TRAINING/.test(l); cur = null; continue; }
-    if (!inEdu && DATE_RANGE_RE.test(l)) { cur = { head: l, body: [] }; blocks.push(cur); }
+    if (!inEdu && SE_DATE_RANGE_RE.test(l)) { cur = { head: l, body: [] }; blocks.push(cur); }
     else if (cur) cur.body.push(l);
   }
   return blocks.map(b => ({ head: b.head, text: b.head + ' ' + b.body.join(' ') }));
 }
 // Years (overlaps counted once) in roles whose own text mentions the requirement's domain. null = roles could not be linked to text.
 function relevantYears(parsed, text, terms) {
-  const blocks = roleBlocks(text), roles = parsed.workHistory || []; let linked = 0; const rel = [];
+  const blocks = seRoleBlocks(text), roles = parsed.workHistory || []; let linked = 0; const rel = [];
   roles.forEach(w => {
     const keys = [w.employer, w.company, w.roleTitle, w.title].filter(k => typeof k === 'string' && k.length > 2).map(k => k.toLowerCase());
     const b = blocks.find(b => keys.some(k => b.head.toLowerCase().includes(k)));
@@ -172,7 +172,7 @@ function reqField(req) {
   return m ? m[1].replace(/^(science|arts|engineering|technology)\s+in\s+/i, '').trim() : '';
 }
 // 'met' | 'unclear' | 'not_met' for one education line against the required field
-function fieldVerdict(field, related, eduLine) {
+function seFieldVerdict(field, related, eduLine) {
   if (!field) return 'met';
   const ft = stemToks(field), et = new Set(stemToks(eduLine));
   if (ft.length && ft.every(w => et.has(w))) return 'met';
@@ -209,7 +209,7 @@ function checkMandatoryLocal(ctx, text, parsed, years) {
         const okLevel = parsed.education.filter(e => eduLevel(e) >= lvl);
         if (!okLevel.length) { r.status = 'not_met'; r.evidence = parsed.education.find(e => eduLevel(e) === cl) || ''; return r; }
         const field = reqField(req), related = REL_RE.test(req);
-        const scored = okLevel.map(e => ({ e, v: fieldVerdict(field, related, e) })).sort((a, b) => BEST[b.v] - BEST[a.v])[0];
+        const scored = okLevel.map(e => ({ e, v: seFieldVerdict(field, related, e) })).sort((a, b) => BEST[b.v] - BEST[a.v])[0];
         r.status = scored.v; r.evidence = scored.e + (scored.v === 'met' || !field ? '' : ` (required field: ${field}${related ? ' or related' : ''})`); return r;
       }
     }
