@@ -197,6 +197,7 @@ button.bg-pwc-orange,button[class*="bg-[#FD5108]"]{box-shadow:0 5px 14px rgba(24
       <div class="w-9 h-9 rounded-full bg-pwc-orange text-black font-bold flex items-center justify-center text-sm" aria-hidden="true">TL</div>
       <div class="hidden sm:block leading-tight"><div class="text-sm font-semibold text-white">Recruiter</div><div id="profileRole" class="text-[11px] text-gray-400">Recruiter mode</div></div>
     </div>
+    <form action="/logout" method="post"><button class="text-sm font-semibold whitespace-nowrap">Sign out</button></form>
   </header>
   <div class="workspace">
     <div class="ws-head">
@@ -272,16 +273,16 @@ button.bg-pwc-orange,button[class*="bg-[#FD5108]"]{box-shadow:0 5px 14px rgba(24
   <div class="glass-card rounded-2xl p-6">
     <div class="flex flex-col md:flex-row md:items-start justify-between gap-4">
       <div class="max-w-xl"><span class="eyebrow">Eligibility criteria</span><h2 class="font-serif text-lg font-bold">Age identification · informational only</h2>
-        <p class="text-xs text-pwc-grey mt-1 leading-relaxed">Ages are always extracted for information, as <strong>stated in the CV</strong> or <strong>estimated</strong>. Age is displayed only when explicitly stated in the CV. It is not inferred from graduation or work history and is never used for scoring, ranking or automated eligibility decisions.</p></div>
+        <p class="text-xs text-pwc-grey mt-1 leading-relaxed">Presumed age in 2026 uses 22 plus the years since the earliest completed bachelor’s degree. This estimate does not affect scores, rankings or eligibility.</p></div>
       <div class="flex flex-wrap items-end gap-3">
         <label class="flex items-center gap-2 text-sm font-semibold pb-2"><input id="ageCritEnabled" type="checkbox" disabled title="Age is not used for automated screening" onchange="onAgeCritChange()" class="w-4 h-4 accent-[#FD5108]"> Age criteria disabled</label>
         <div><label for="ageMin" class="block text-[11px] font-bold uppercase text-pwc-grey mb-1">Min age (not applied)</label><input id="ageMin" type="number" min="16" max="75" inputmode="numeric" disabled onchange="onAgeCritChange()" class="w-24 px-3 py-2 rounded-xl border border-pwc-line text-sm font-semibold num"></div>
         <div><label for="ageMax" class="block text-[11px] font-bold uppercase text-pwc-grey mb-1">Max age (not applied)</label><input id="ageMax" type="number" min="16" max="75" inputmode="numeric" disabled onchange="onAgeCritChange()" class="w-24 px-3 py-2 rounded-xl border border-pwc-line text-sm font-semibold num"></div>
-        <div><label for="gradAge" class="block text-[11px] font-bold uppercase text-pwc-grey mb-1">Age estimation disabled</label><input id="gradAge" type="number" min="18" max="30" value="22" inputmode="numeric" disabled onchange="onGradAgeChange()" aria-describedby="gradAgeMsg" class="w-28 px-3 py-2 rounded-xl border border-pwc-line text-sm font-semibold num"></div>
+        <div><label for="gradAge" class="block text-[11px] font-bold uppercase text-pwc-grey mb-1">Assumed graduation age</label><input id="gradAge" type="number" min="18" max="30" value="22" inputmode="numeric" disabled aria-describedby="gradAgeMsg" class="w-28 px-3 py-2 rounded-xl border border-pwc-line text-sm font-semibold num"></div>
       </div>
     </div>
     <p id="ageCritMsg" class="text-xs mt-2 text-pwc-grey" role="status">Not applied. Ages are still extracted for information.</p>
-    <p id="gradAgeMsg" class="text-xs mt-1 text-pwc-grey" role="status">Age is not estimated from education or employment history. Explicit CV statements are shown as self-reported and require independent verification.</p>
+    <p id="gradAgeMsg" class="text-xs mt-1 text-pwc-grey" role="status">Without a completion year the estimate is unavailable. Explicit CV statements are shown as self-reported and require independent verification.</p>
   </div>
 </section>
 

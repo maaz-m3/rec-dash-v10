@@ -5,7 +5,7 @@
 //   - age: explicit DOB/age -> bachelor's graduation year - assumed graduation age -> "Age Not Available".
 //          Work history is only a consistency check and is NEVER added to a graduation age.
 // =========================================================================
-state.gradAge = Store.get('gradAge', 22);
+state.gradAge = 22;
 
 // ---------- Degree / qualification recognition (case-sensitive for short forms so "be"/"ms" in prose never match) ----------
 const DEG_L4 = /\b(ph\.?\s?d|d\.?\s?phil|doctorate|doctoral)\b/i;
@@ -200,7 +200,11 @@ function extractAgeSources(text, edu, emp) {
 function deriveAge(src, gradAge, now = new Date()) {
   const base = { status: 'unavailable', age: null, type: 'Not Available', basis: '', source: '', confidence: null, verification: 'Age Not Verified', gradYear: null, assumedGradAge: null, birthYear: null, assumptions: [] };
   const nowY = now.getFullYear(), s = src && src.stated;
-  if (!s) return { ...base, basis: (src && src.reason) || 'No explicit age or date of birth was found.', assumptions: ['Age is not inferred from education or employment history. It is excluded from candidate scoring, ranking and eligibility.'] };
+  const year = src?.bachelor?.gradYear;
+  if (Number.isInteger(year) && year >= 1960 && year <= 2026) {
+    base.presumed = { age: 22 + (2026 - year), year };
+  }
+  if (!s) return { ...base, basis: 'No explicit age or date of birth was found.', assumptions: ['The graduation estimate is unverified. Age is excluded from candidate scoring, ranking and eligibility.'] };
   let age = null, basis = '';
   if (s.kind === 'dob' && Number.isInteger(s.y) && Number.isInteger(s.mo) && Number.isInteger(s.d) && s.mo >= 1 && s.mo <= 12 && s.d >= 1 && s.d <= new Date(s.y, s.mo, 0).getDate()) {
     age = nowY - s.y; if (now.getMonth() + 1 < s.mo || (now.getMonth() + 1 === s.mo && now.getDate() < s.d)) age--; basis = 'Date of birth stated in CV';
@@ -225,9 +229,4 @@ function enrichResult(result, cvs, ctx) {
       ex.ageSrc = extractAgeSources(text, ex.educationDetail, ex.employment); ex.age = deriveAge(ex.ageSrc, state.gradAge); c.extra = ex;
     } catch (e) { console.warn('Enrichment failed for', c.name, e); c.extra = EMPTY_EXTRA(); c.extra.error = String(e.message || e); }
   });
-}
-function onGradAgeChange() {
-  const el = $('gradAge'), v = Number(el.value), msg = $('gradAgeMsg');
-  if (!Number.isFinite(v) || v < 18 || v > 30 || Math.round(v) !== v) { msg.innerText = 'Enter a whole number between 18 and 30.'; msg.className = 'text-xs mt-1 text-rose-700 font-semibold'; el.value = state.gradAge; return; }
-  state.gradAge = v; Store.set('gradAge', v); msg.innerText = 'Age is not estimated from graduation or employment history.'; msg.className = 'text-xs mt-1 text-pwc-grey'; refreshAll();
 }

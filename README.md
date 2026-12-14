@@ -4,9 +4,9 @@ TalentLens is a recruitment screening dashboard. A recruiter uploads one job des
 
 ## How it is built
 
-The app runs entirely in the browser apart from one server function. `index.html` holds the page markup and styles. The JavaScript, about 2,600 lines, is in 13 plain script files under `js/`, which `index.html` loads in numbered order. `functions/api/analyze.js` is a Cloudflare Pages Function that forwards the screening request to Google Gemini, so the API key never reaches the browser.
+The app runs entirely in the browser behind Cloudflare Pages authentication. `index.html` holds the page markup and styles. The JavaScript, about 2,600 lines, is in 13 plain script files under `js/`, which `index.html` loads in numbered order. `functions/api/analyze.js` is a Cloudflare Pages Function that forwards the screening request to Google Gemini, so the API key never reaches the browser.
 
-There is no build step, no `package.json` and no database. Libraries load from CDNs: Tailwind, Chart.js, pdf.js, Mammoth (Word files) and Lucide icons on page load, and Tesseract (OCR), jsPDF and SheetJS only when a feature first needs them. Recruiter inputs such as reviews, overrides, weights and salary figures are saved in the browser's `localStorage` under the `talentlens:` prefix. They therefore stay on one machine and one browser, and clearing site data deletes them. The `Store` object in `js/01-core.js` is the single place to swap that for a server-side store.
+There is no build step or database. Libraries load from CDNs: Tailwind, Chart.js, pdf.js, Mammoth (Word files) and Lucide icons on page load, and Tesseract (OCR), jsPDF and SheetJS only when a feature first needs them. Recruiter inputs such as reviews, overrides, weights and salary figures are saved in the browser's `localStorage` under the `talentlens:` prefix. They therefore stay on one machine and one browser, and clearing site data deletes them. The `Store` object in `js/01-core.js` is the single place to swap that for a server-side store.
 
 ## What a screening run does
 
@@ -16,7 +16,7 @@ There is no build step, no `package.json` and no database. Libraries load from C
 4. **Eligibility.** The job description is parsed into requirements for degree, years of experience and skills. Degree and years requirements are hard gates. A candidate who fails one is Ineligible, an unclear result is Pending Review, and a candidate who meets all of them is Eligible. Skills are shown as soft checks and do not gate. A recruiter's decision always replaces the automated one.
 5. **Ranking.** Candidates are ranked by fit score. Each rank carries a comparison with the next candidate in plain numbers, such as years of domain experience or the number of responsibilities covered.
 
-Age is extracted for information only. It is shown only when the CV states it, labelled as self-reported, and is never used for scoring or eligibility. The age criteria controls on the intake screen are deliberately disabled.
+Candidate profiles show the CV's self-reported age separately from a presumed age of 22 + (2026 − earliest completed bachelor’s year). Missing or ongoing degrees yield no estimate. The reference year stays fixed. Graduation ages vary, so this is unreliable for individuals. Keep age out of hiring decisions, scoring, ranking and eligibility.
 
 ## Screens
 
@@ -66,9 +66,13 @@ It reads two settings from the Cloudflare project:
 
 ## Running and deploying
 
-The app is written for Cloudflare Pages, which serves `index.html` and runs the `functions/` folder automatically. To run it locally with the function, use `npx wrangler pages dev .` from the repo root with the key in a `.dev.vars` file (`GEMINI_API_KEY=...`). Never commit that file. Opening `index.html` directly in a browser also works, but the AI call then fails and every run uses the local engine.
+Use Cloudflare Pages with Functions enabled. Static hosting bypasses authentication. The public source remains public. Configure these encrypted secrets separately for preview and production before deployment.
 
-To deploy a branch, run `npx wrangler pages deploy . --project-name <project> --branch <branch>`. Other hosts such as Vercel serve the page but not the function, so every run there falls back to the local engine and the status chip reads "AI endpoint not found".
+1. Run `node scripts/create-user.mjs recruiter1` privately for each approved username. Save the generated password in a password manager and share it securely with that user. Merge the printed JSON entries into one object for `ATS_USERS`. Use only generated passwords because the SHA-256 verifier relies on their high entropy.
+2. Set `ATS_SESSION_KEY` to the output of `openssl rand -hex 32`. Never commit credentials. For local testing use ignored .dev.vars with single-quoted values and run `npx wrangler pages dev .` on localhost. GEMINI_API_KEY is optional.
+3. Deploy with Pages Functions, leaving all paths under middleware. Rate-limit POST /login in Cloudflare. Verify a signed-out request for /api/analyze returns 401 and / redirects to /login. Run `node tests/features.test.mjs` for the local checks.
+
+Sessions last eight hours. Sign out clears the browser cookie. Remove a user or replace their verifier and redeploy to revoke their sessions. Rotate the signing key to revoke all sessions. Browser storage persists across logout and is shared on the same browser profile. Use separate browser profiles for separate recruiters. Previously downloaded files remain accessible.
 
 ## Data handling
 
@@ -76,7 +80,7 @@ CVs contain personal data. The text and any page images are sent to Google's Gem
 
 ## Known gaps
 
-- There are no tests. The scoring and eligibility logic is pure JavaScript and could be tested, but it is not separated from the page code yet.
+- The focused tests and evaluation fixtures do not cover every layout. The scoring and eligibility logic is pure JavaScript and could be tested, but it is not separated from the page code yet.
 - Recruiter reviews and overrides live in one browser's `localStorage`, so two recruiters screening the same role cannot see each other's decisions.
 - The layered sections reassign earlier functions, so reading one function does not tell you which version runs. See `docs/plan.md` for the proposed restructure.
 - The page expects a `pwc-logo.png` next to `index.html`. It is not in the repo, and the logo chip hides itself when the file is missing.

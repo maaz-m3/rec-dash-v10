@@ -31,7 +31,9 @@ function expMiniTable(c) {
 }
 function ageTableHtml(c) {
   const a = getExtra(c).age, ck = ageCheck(a, state.ageCrit), est = a.status === 'estimated';
-  const rows = [['Age', a.age != null ? `<strong class="text-base">${a.age}</strong>` : '<strong>Age Not Available</strong>'], ['Age Type', esc(a.type || 'Not Available')], ['Basis', a.basis ? esc(a.basis) : NP]];
+  const rows = [['Presumed age in 2026', a.presumed
+    ? `<strong>${a.presumed.age} years (estimate)</strong> · 22 + (2026 − ${a.presumed.year})`
+    : 'Unavailable · completed bachelor’s year required'], ['CV age', a.age != null ? `<strong class="text-base">${a.age}</strong>` : '<strong>Age Not Available</strong>'], ['Age Type', esc(a.type || 'Not Available')], ['Basis', a.basis ? esc(a.basis) : NP]];
   if (a.status !== 'unavailable') rows.push(['Source', sCell(a.source)]);
   if (est) rows.push(['Graduation Year', sCell(a.gradYear)], ['Assumed Graduation Age', sCell(a.assumedGradAge)], ['Estimated Birth Year', sCell(a.birthYear)]);
   rows.push(['Confidence', a.confidence ? esc(a.confidence) : NP], ['Verification Status', `<strong class="${est ? 'text-amber-800' : a.status === 'stated' ? 'text-emerald-800' : ''}">${esc(a.verification)}</strong>`], ['Age criterion result', esc(ck.label)]);
@@ -50,7 +52,8 @@ function assessOverview(c) {
       <div class="mt-4 flex flex-wrap gap-1.5">${getBadge(c.qualificationStatus)}${eligBadge(c)}</div></div>
     <div class="xl:col-span-3 glass-card p-6 flex flex-col items-center text-center">${ringSvg(c.overallFitScore)}<p class="text-xs font-bold mt-2">${esc(c.qualificationStatus)}</p><p class="text-[11px] text-pwc-grey mt-1">Mandatory criteria: <strong>${esc(mandatoryAssessment(c).label)}</strong></p><button type="button" onclick="setAssessTab('matching')" class="mt-3 text-xs font-bold text-pwc-burgundy hover:underline">View AI screening summary →</button></div>
     <div class="xl:col-span-5 glass-card p-6"><div class="grid grid-cols-2 gap-3">
-      ${fact('Age', a.age != null ? esc(ageLabel(a)) : 'Age Not Available', `<span class="inline-flex px-1.5 py-0.5 rounded-full border text-[10px] font-bold ${ageTone}">${esc(a.verification)}</span>`)}
+      ${fact('Presumed age in 2026', a.presumed ? a.presumed.age + ' years (estimate)' : 'Unavailable', a.presumed ? 'Based on graduation in ' + a.presumed.year : 'Completed bachelor’s year required')}
+      ${fact('CV age', a.age != null ? esc(ageLabel(a)) : 'Age Not Available', `<span class="inline-flex px-1.5 py-0.5 rounded-full border text-[10px] font-bold ${ageTone}">${esc(a.verification)}</span>`)}
       ${fact('Eligibility', eligBadge(c), '')}
       ${fact('Total work experience', esc(yrsTxt(emp.totalMonths, emp.totalEstimated)), emp.stated ? `CV states ${emp.stated} yrs` : 'No stated figure')}
       ${fact('Relevant experience', esc(yrsTxt(emp.relevantMonths, emp.totalEstimated)), 'Roles matching the JD (heuristic)')}
