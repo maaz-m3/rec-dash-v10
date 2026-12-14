@@ -2,6 +2,7 @@
 // TALENTLENS: CORE (config, state, storage, helpers, navigation)
 // =========================================================================
 const ANALYZE_ENDPOINT = '/api/analyze';          // Cloudflare Worker / Pages Function (key stays server-side)
+const AI_ENABLED = false;                          // Gemini switched off: every screening uses the local engine. Set to true to call Gemini again.
 const YEAR_NOW = new Date().getFullYear();
 const MAX_BENCH = 8;
 

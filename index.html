@@ -291,6 +291,8 @@ button.bg-pwc-orange,button[class*="bg-[#FD5108]"]{box-shadow:0 5px 14px rgba(24
     <h3 class="font-serif text-xl font-bold mb-1">TalentLens is evaluating the candidate pool</h3>
     <p id="loaderStatusText" class="text-sm text-pwc-grey mb-4">Mapping candidate evidence to JD competencies...</p>
     <div class="w-full bg-pwc-light rounded-full h-2 overflow-hidden"><div id="loaderProgressBar" class="bg-pwc-orange h-2 rounded-full transition-all duration-500" style="width:35%"></div></div>
+    <p id="loaderElapsed" class="text-xs text-pwc-grey mt-3 min-h-[1rem]"></p>
+    <button id="loaderCancelBtn" type="button" onclick="cancelAnalysis()" class="hidden mt-3 px-4 py-2 rounded-lg border border-pwc-line text-xs font-semibold hover:border-pwc-burgundy hover:text-pwc-burgundy">Stop waiting and use the local engine</button>
   </div>
 </div>
 

@@ -41,8 +41,8 @@ function buildIdf(cvs, resp) {
 function semanticCoverage(tags, resp, dcrit, idf, cvText) {
   const pool = [];
   tags.forEach(t => { const r = classifyRole(t, dcrit), w = r.v === 'yes' ? 1 : r.v === 'maybe' ? 0.5 : 0.3; [t.e.keySummary, ...(t.e.responsibilities || [])].filter(x => x && x.length > 15).forEach(s => pool.push({ s, w, who: `${t.e.roleTitle || 'Role'}, ${t.e.companyName || 'employer'}`, it: semItems(s) })); });
-  tags.forEach(t => { const lv = roleLevel(t.e.roleTitle); if (lv < 80) return; const r = classifyRole(t, dcrit), rw = r.v === 'yes' ? 1 : r.v === 'maybe' ? 0.5 : 0.3;   // organisation-level title implies accountability for strategy/governance
-    pool.push({ s: `Held ${t.e.roleTitle} at ${t.e.companyName || 'the organisation'} (accountable for strategy, governance and performance)`, w: (lv >= 100 ? 0.85 : 0.65) * rw, who: `${t.e.roleTitle}, ${t.e.companyName || 'employer'} (implied by title)`, it: new Map(['c:strategy', 'c:governance', 'c:people', 'c:finance', 'c:performance'].map(k => [k, 1])) }); });
+  tags.forEach(t => { const lv = roleLevel(t.e.roleTitle); if (lv < 80) return; const r = classifyRole(t, dcrit), rw = r.v === 'yes' ? 1 : r.v === 'maybe' ? 0.5 : 0.3;   // organisation-level title implies accountability for strategy/governance; the credit stays, but the evidence line only states what the CV says
+    pool.push({ s: `Held ${t.e.roleTitle} at ${t.e.companyName || 'the organisation'}`, w: (lv >= 100 ? 0.85 : 0.65) * rw, who: `${t.e.roleTitle}, ${t.e.companyName || 'employer'} (implied by title)`, it: new Map(['c:strategy', 'c:governance', 'c:people', 'c:finance', 'c:performance'].map(k => [k, 1])) }); });
   splitUnits(cvText || '').filter(u => u.length > 25 && u.length < 400).forEach(s => pool.push({ s, w: 0.5, who: 'CV text', it: semItems(s) }));
   const matrix = []; let sum = 0, n = 0;
   resp.forEach(line => {

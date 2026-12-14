@@ -71,7 +71,7 @@ function score(set, run) {
   const byId = Object.fromEntries(run.cands.map(c => [c.id, c])), rows = [];
   for (const l of set.labels) {
     const c = byId[l.id]; if (!c) { rows.push({ id: l.id, missing: true }); continue; }
-    const reqs = {}; for (const k of ['years', 'degree']) { const m = c.checks.find(x => reqKind(x.requirement) === k); reqs[k] = { want: l[k], got: m ? m.status : 'not checked', ok: !!m && m.status === l[k] }; }
+    const reqs = {}; for (const k of ['years', 'degree']) { const ms = c.checks.filter(x => reqKind(x.requirement) === k), got = !ms.length ? 'not checked' : ms.some(x => x.status === 'not_met') ? 'not_met' : ms.some(x => x.status === 'unclear') ? 'unclear' : 'met'; reqs[k] = { want: l[k], got, ok: got === l[k] }; /* a JD line can produce two gates ("6 years ..., including 2 years leading"); the label covers the whole line, so the worst of them counts */ }
     rows.push({ id: l.id, name: c.name, verdict: l.verdict, trap: l.trap, expect: l.expect, reviewed: l.reviewed, rank: c.rank, score: c.score, elig: c.elig, reqs, invented: c.json.includes(INVENTED) });
   }
   const ok = rows.filter(r => !r.missing), shortlist = ok.filter(r => r.verdict === 'shortlist'), rejects = ok.filter(r => r.verdict === 'reject');

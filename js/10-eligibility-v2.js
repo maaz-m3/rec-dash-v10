@@ -48,26 +48,75 @@ function classifyOrg(name, roleBlob) {
 // ---------- JD requirement parser ----------
 const GENERIC_TERMS = /^(leadership|organi[sz]ational leadership|management|governance|operations|administration|strategy|strategic leadership)$/i;
 function termTest(term) { const ws = term.toLowerCase().split(/\s+/).filter(w => w.length > 2).map(w => '(?=[\\s\\S]*\\b' + w.replace(/[.*+?^${}()|[\]\\]/g, '').slice(0, Math.max(5, w.length - 3)) + ')'); return ws.length ? new RegExp('^' + ws.join(''), 'i') : null; }
+// ---------- Reading requirements from the JD ----------
+const JD_NUM_WORD = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, twenty: 20 };
+const JD_DEG_RE = /\b(master|bachelor|ph\.?d|doctorate|mba|degree)\b/i;
+const JD_YRS_RE = /\b\d{1,2}\s*(?:(?:to|-|–)\s*\d{1,2}\s*)?(?:\+|or more)?\s*years?\b/i;
+const JD_HEAD_WORDS = /^(requirements?|qualifications?|responsibilities|key responsibilities|about|what|who|must|benefits|skills|experience|education|nice|preferred|desirable|bonus|good to have|eligibility)/i;
+const JD_NICE_HEAD = /^(nice[- ]to[- ]haves?|preferred( qualifications?| skills| experience)?|desirable( criteria| qualifications?)?|bonus( points)?|good[- ]to[- ]haves?|pluses)\b/i;
+const JD_NICE_INLINE = /\b(preferred|preferably|is a plus|would be a plus|an advantage|advantageous|nice[- ]to[- ]have|desirable|ideally|a bonus)\b/i;
+const JD_SUB_YEARS = /\b(?:including|incl\.?|with|of which)\s+(?:at least\s+|a minimum of\s+|minimum\s+|over\s+)?(\d{1,2})\s*(?:\+|or more)?\s*years?'?\s*(?:of\s+)?(?:experience\s+)?([^.;,]*)/i;
+const JD_LEAD_RE = /\blead|\bmanag|supervis|\bhead\b|people management|\bteam\b/i;
+// "six years" and "six (6) years" -> "6 years"
+const jdNumWords = s => s.replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty)\b(?:\s*\(\s*\d{1,2}\s*\))?(?=\s*(?:\+|or more)?\s*(?:full[- ]time\s+)?years?)/gi, m => JD_NUM_WORD[m.split(/[\s(]/)[0].toLowerCase()]);
+// JD lines ready for parsing: bullets stripped, number words as digits, paragraphs split into sentences, and a sentence
+// that holds both a degree and a years requirement split into one clause each ("you hold a bachelor's ... and have 6 years ...")
+function jdLines(jd) {
+  const base = String(jd || '').replace(/[’‘]/g, "'").split('\n').map(s => s.replace(/^[\s•\-–*·]+/, '').replace(/^\d{1,2}[.)]\s+/, '').trim()).filter(Boolean).map(jdNumWords);   // strip bullets and "1." markers only, so "8 to 12 years" keeps its 8
+  const out = [];
+  base.forEach(l => (l.length > 160 ? l.split(/(?<=[.;])\s+(?=[A-Z])/) : [l]).forEach(s => {
+    if (!(JD_DEG_RE.test(s) && JD_YRS_RE.test(s))) { out.push(s); return; }
+    const segs = [];
+    s.split(/,\s*(?:and\s+)?|\s+and\s+(?=(?:have|hold|bring|possess)\b|\d)/i).forEach(p => {
+      const starts = JD_DEG_RE.test(p) || /^\s*(?:have|hold|bring|possess)?\s*(?:at least\s+|a minimum of\s+|minimum\s+)?\d{1,2}\s*(?:(?:to|-|–)\s*\d{1,2}\s*)?(?:\+|or more)?\s*years?/i.test(p);
+      if (segs.length && !starts) segs[segs.length - 1] += ', ' + p; else segs.push(p);
+    });
+    segs.forEach(x => out.push(x.trim()));
+  }));
+  return out;
+}
+// lines under a "Nice to have" style heading, or that say "preferred" without also saying "required": advisory, never a gate
+function jdNiceLines(lines) {
+  const nice = new Set(); let inNice = false;
+  lines.forEach(l => {
+    const head = l.length < 60 && !/\d/.test(l) && !/[.;]$/.test(l) && (/:$/.test(l) || JD_HEAD_WORDS.test(l));
+    if (head) { inNice = JD_NICE_HEAD.test(l.replace(/:$/, '').trim()); return; }
+    if (inNice || (JD_NICE_INLINE.test(l) && !/\b(required|must|minimum|at least)\b/i.test(l))) nice.add(l);
+  });
+  return nice;
+}
 function parseJDCriteria(jd) {
-  const raw = String(jd || '').replace(/[’‘]/g, "'").split('\n').map(s => s.replace(/^[\s•\-–*·]+/, '').replace(/^\d{1,2}[.)]\s+/, '').trim()).filter(Boolean);   // strip bullets and "1." markers only, so "8 to 12 years" keeps its 8
-  const hs = raw.findIndex(l => l.length < 60 && /qualif|requirement|experience|eligib/i.test(l) && !/\byears?\b/i.test(l));
-  const pool = [...(hs >= 0 ? raw.slice(hs + 1, hs + 14) : []), ...raw.filter(l => /\b\d{1,2}\s*\+?\s*years?\b|\b(master|bachelor|ph\.?d|mba|degree)\b/i.test(l))];
+  const raw = jdLines(jd), nice = jdNiceLines(raw);
+  const hs = raw.findIndex(l => l.length < 60 && /qualif|requirement|experience|eligib|must/i.test(l) && !/\byears?\b/i.test(l));
+  const pool = [...(hs >= 0 ? raw.slice(hs + 1, hs + 14) : []), ...raw.filter(l => JD_YRS_RE.test(l) || JD_DEG_RE.test(l))];
   const out = [], seen = new Set();
   pool.forEach(l => {
     const key = l.toLowerCase(); if (seen.has(key) || l.length < 12 || l.length > 260) return; seen.add(key);
-    const ym = l.match(/(\d{1,2})\s*(?:(?:to|-|–)\s*\d{1,2}\s*)?\+?\s*years?/i);   // "8 to 12 years" -> minimum 8
+    if (nice.has(l)) { out.push({ kind: 'skill', text: l, pref: true }); return; }
+    const ym = l.match(/(\d{1,2})\s*(?:(?:to|-|–)\s*\d{1,2}\s*)?(?:\+|or more)?\s*years?/i);   // "8 to 12 years" -> minimum 8
     if (ym) {
-      const senior = /\b(senior|leadership|executive|head|director)\b/i.test(l.split(/experience/i)[0] || l);
-      const after = (l.split(/\b(?:experience|expertise)\s+(?:in|of|within|as|across)\s+/i)[1] || '');
-      const before = ((l.match(/years?\s+(?:of\s+)?(.+?)\s+(?:experience|expertise)\b/i) || [])[1] || '');   // "years of progressive enterprise cloud architecture and consulting experience"
-      const rest = (after || (senior ? '' : before)).replace(/\b(progressive|relevant|proven|hands-on|professional|extensive|demonstrated|solid)\b/gi, '').replace(/\s{2,}/g, ' ').replace(/\.$/, '').trim();
+      // "6 years in recruitment, including at least 2 years leading recruiters": the second condition becomes its own gate
+      const tail = l.slice(ym.index + ym[0].length), sm = tail.match(JD_SUB_YEARS), main = sm ? l.slice(0, ym.index + ym[0].length + sm.index).replace(/[,\s]+$/, '') : l;
+      const senior = /\b(senior|leadership|executive|head|director)\b/i.test(main.split(/experience/i)[0] || main);
+      const after = (main.split(/\b(?:experience|expertise)\s+(?:in|of|within|as|across)\s+/i)[1] || '');
+      const before = ((main.match(/years?'?\s+(?:of\s+)?(.+?)\s+(?:experience|expertise)\b/i) || [])[1] || '');   // "years of progressive enterprise cloud architecture and consulting experience"
+      const inField = ((main.match(/years?'?\s+(?:of\s+)?(?:work\s+)?(?:in|within|across)\s+(.+)/i) || [])[1] || '');   // "At least 6 years in recruitment or talent acquisition"
+      const rest = (after || (senior ? '' : before) || inField).replace(/\b(progressive|relevant|proven|hands-on|professional|extensive|demonstrated|solid)\b/gi, '').replace(/\s{2,}/g, ' ').replace(/\.$/, '').trim();
       const orgCond = /complex|public sector|large|multinational|institution/i.test(rest) && !/educat|assess|certif|skill/i.test(rest);
       const terms = orgCond ? [] : rest.split(/,|\bor\b|\band\b/i).map(s => s.trim()).filter(s => s.length > 3);
-      out.push({ kind: 'years', text: l, min: +ym[1], senior, orgCond, terms, noDomain: !orgCond && !terms.length && !senior });   // noDomain: the years need verifying, not auto-passing
-    } else if (/\b(master|bachelor|ph\.?d|doctorate|mba|degree)\b/i.test(l)) {
+      const k = { kind: 'years', text: l, min: +ym[1], senior, orgCond, terms, noDomain: !orgCond && !terms.length && !senior };   // noDomain: the years need verifying, not auto-passing
+      out.push(k);
+      if (sm) {
+        const desc = sm[2].replace(/\.$/, '').trim(), seniorSub = /\b(senior|executive|director|head)\b/i.test(desc), lead = !seniorSub && JD_LEAD_RE.test(desc);
+        const subTerms = lead || seniorSub ? terms : desc.split(/,|\bor\b|\band\b/i).map(s => s.trim()).filter(s => s.length > 3);
+        k.hasSub = true;
+        out.push({ kind: 'years', text: `${sm[1]} years ${desc}`.trim(), parent: l, sub: true, min: +sm[1], senior: seniorSub, lead, orgCond: false, terms: subTerms, noDomain: !subTerms.length && !lead && !seniorSub });
+      }
+    } else if (JD_DEG_RE.test(l)) {
       const level = /ph\.?d|doctorate/i.test(l) ? 4 : /master|mba|m\.?phil|post ?graduate/i.test(l) ? 3 : 2;
       const fm = l.match(/(?:degree|master'?s?|bachelor'?s?|ph\.?d\.?)\s+(?:degree\s+)?in\s+(.+?)(?:,?\s*or\s+(?:a\s+)?(?:related|relevant)|\s+from\b|\.|$)/i);
-      out.push({ kind: 'degree', text: l, level, fields: fm ? fm[1].split(/,|\bor\b|\band\b|\//i).map(s => s.trim()).filter(Boolean) : [], related: /related|relevant|equivalent/i.test(l), recog: /recogni[sz]ed|accredited/i.test(l) });
+      const anyField = fm && /^(?:an?y?\s+)?(?:discipline|field|subject|area)s?\b|^any\b/i.test(fm[1].trim());   // "in any discipline" names no subject
+      out.push({ kind: 'degree', text: l, level, fields: fm && !anyField ? fm[1].split(/,|\bor\b|\band\b|\//i).map(s => s.trim()).filter(Boolean) : [], related: /related|relevant|equivalent/i.test(l), recog: /recogni[sz]ed|accredited/i.test(l) });
     } else if (/\b(strong|proven|knowledge|demonstrated|track record|ability)\b/i.test(l) && l.length > 25) out.push({ kind: 'skill', text: l });
   });
   return out.slice(0, 10);
@@ -174,6 +223,10 @@ function classifyRole(t, crit) {   // returns 'yes' | 'maybe' | 'no' with a reas
     else { dom = 'no'; why = `${SECTOR_LABEL[org.sector]} employer, no JD domain evidence`; }
   }
   let lead = 'yes';
+  if (crit.lead) {   // "2 years leading recruiters": a manager/lead title counts; a description of leading a team needs checking
+    lead = senior >= 1 ? 'yes' : /\b(lead|led|leading|manag\w*|supervis\w*)\b[^.]{0,40}\b(team|recruiters|consultants|staff|people|reports|engineers)\b/i.test(blob) ? 'maybe' : 'no';
+    if (lead !== 'yes') why = (why ? why + '; ' : '') + (lead === 'maybe' ? 'leads people per the role text, but the title is not a manager or lead title' : 'not a role leading people');
+  }
   if (crit.senior) { lead = senior === 2 ? 'yes' : senior === 1 ? 'maybe' : 'no'; if (lead === 'no') why = (why ? why + '; ' : '') + 'title is not senior'; }
   let orgc = 'yes';
   if (crit.orgCond) { orgc = org.known ? 'yes' : 'maybe'; if (orgc === 'maybe') why = (why ? why + '; ' : '') + 'employer not in registry'; }
@@ -210,7 +263,7 @@ function applyEligibilityEngine(result, cvs, ctx0) {
   // a role profile (03-profile-scoring.js + jd-profile-*.js) owns the criteria, scoring and gates for its JD; the generic path below runs for every other JD
   const prof = (ctx0 && ctx0.profile) || (typeof pickProfile === 'function' ? pickProfile(result.roleTitle, ($('jdTextInput') && $('jdTextInput').value) || '') : null);
   if (prof && typeof applyProfileEligibility === 'function') return applyProfileEligibility(result, cvs, { ...(ctx0 || {}), profile: prof });
-  const jd = ($('jdTextInput') && $('jdTextInput').value) || '', crit = parseJDCriteria(jd); if (!crit.length) return; const ctx = { ...(ctx0 || {}), jobTitle: result.roleTitle || '' }; try { ctx.idf = buildIdf(cvs, jdResponsibilities(jd, ctx0)); } catch (e) { ctx.idf = null; }
+  const jd = ($('jdTextInput') && $('jdTextInput').value) || '', crit = typeof rbApplyGateEdits === 'function' ? rbApplyGateEdits(parseJDCriteria(jd), state.jobId) : parseJDCriteria(jd); /* a recruiter's corrections to the gates (js/14-rubric.js) apply here */ if (!crit.length) return; const ctx = { ...(ctx0 || {}), jobTitle: result.roleTitle || '' }; try { ctx.idf = buildIdf(cvs, jdResponsibilities(jd, ctx0)); } catch (e) { ctx.idf = null; }
   result.mandatoryRequirements = crit.filter(x => x.kind !== 'skill').map(x => x.text);
   result.candidates.forEach(c => {
     const cv = cvs.find(x => x.id === c.id), text = cv ? cv.text : '', tags = roleTags(c, text); c._tags = tags;
@@ -218,6 +271,7 @@ function applyEligibilityEngine(result, cvs, ctx0) {
     c.softChecks = all.filter(x => x._k.kind === 'skill').map(({ requirement, status, evidence }) => ({ requirement, status, evidence }));
     const checks = all.filter(x => x._k.kind !== 'skill');
     c.mandatoryChecks = mergeAiChecks(checks.map(({ requirement, status, evidence }) => ({ requirement, status, evidence })), result.engine === 'ai' ? c.mandatoryChecks : []);
+    if (cv && cv._jdCopy && cv._jdCopy.share >= 0.5) c.mandatoryChecks.push({ requirement: 'The CV describes the candidate rather than repeating the job description', status: 'unclear', evidence: `${Math.round(cv._jdCopy.share * 100)}% of this CV repeats the job description word for word. That text was given no credit; check what is left before deciding.` });   // never a silent reject: the recruiter decides
     // sector relevance = share of dated career time that qualifies for the first domain-specific years criterion
     const dk = checks.findIndex(q => q._k.kind === 'years' && q._k.terms.length);
     const share = dk >= 0 && checks[dk]._r.total ? clamp(checks[dk]._r.months / checks[dk]._r.total, 0, 1) : null;
@@ -244,7 +298,8 @@ function applyEligibilityEngine(result, cvs, ctx0) {
 // sort, rank, comparison text and executive summary (shared by the generic path and the role-profile path)
 function rankAndSummarise(result) {
   const unmet = c => mandatorySummary(c).unmet;   // fewer failed requirements always outranks a higher raw score (the 45% cap is a display ceiling, not a ranking)
-  result.candidates.sort((a, b) => unmet(a) - unmet(b) || b.overallFitScore - a.overallFitScore || ((b.screen && b.screen.domYears) || 0) - ((a.screen && a.screen.domYears) || 0) || (b.rawFitScore || 0) - (a.rawFitScore || 0) || String(a.name).localeCompare(String(b.name)));
+  const tier = c => (c.mandatoryChecks || []).some(m => m.status === 'not_met') ? 2 : (c.mandatoryChecks || []).some(m => m.status === 'unclear') ? 1 : 0;   // eligible, then needs checking, then not eligible: an unclear gate never outranks a passed one
+  result.candidates.sort((a, b) => tier(a) - tier(b) || unmet(a) - unmet(b) || b.overallFitScore - a.overallFitScore || ((b.screen && b.screen.domYears) || 0) - ((a.screen && a.screen.domYears) || 0) || (b.rawFitScore || 0) - (a.rawFitScore || 0) || String(a.name).localeCompare(String(b.name)));
   result.candidates.forEach((c, i) => c.rank = i + 1); buildRankings(result.candidates);
   const L = result.candidates;
   L.forEach((c, i) => {

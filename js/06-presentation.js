@@ -34,7 +34,9 @@ function exportHighLevelSummary() {
     const ex = getExtra(c).employment.entries || [], e = effectiveElig(c);
     rows.push([c.rank,c.name,c.currentRoleTitle,c.overallFitScore,c.qualificationStatus,ex.map(x=>`${x.company || x.companyName || ''}: ${x.title || x.roleTitle || ''} (${x.period || x.dates || x.tenure || ''})`).join(' | '),yrsTxt(getExtra(c).employment.totalMonths,getExtra(c).employment.totalEstimated),ELIG_LABEL[e.status],e.source,e.reason]);
   });
-  const csv = rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g,'""')}"`).join(',')).join('\r\n');
+  // candidates write their own CVs: a text cell starting with = + - @ tab or CR would run as a formula in Excel or Sheets, so prefix it with '
+  const cell = v => { if (typeof v === 'number') return String(v); const s = String(v ?? ''); return `"${(/^[=+\-@\t\r]/.test(s) ? "'" + s : s).replace(/"/g,'""')}"`; };
+  const csv = rows.map(r => r.map(cell).join(',')).join('\r\n');
   const a = document.createElement('a'), url = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})); a.href=url; a.download='TalentLens_High_Level_Candidate_Summary.csv'; a.click(); URL.revokeObjectURL(url);
 }
 
@@ -121,10 +123,20 @@ function renderRankingList(data) {
   const eb = $('engineBadge'); eb.innerText = b[0]; eb.className = 'self-start px-2.5 py-1 rounded-full border text-[11px] font-semibold ' + b[1];
   const list = data.candidates.filter(passesRankFilters);
   const note = $('rankFilterNote'); if (note) note.innerText = list.length === data.candidates.length ? '' : `Showing ${list.length} of ${data.candidates.length} candidates. Ranks are unchanged.`;
-  $('rankingList').innerHTML = list.length ? list.map(c => { const x = getExtra(c), m = mandatoryAssessment(c), id = esc(c.id); return `<li class="py-4 border-b border-pwc-line last:border-0">
+  // three groups by eligibility (a recruiter's decision counts), each keeping rank order
+  const GROUPS = [['eligible', 'Eligible', 'Every hard requirement is met.', 'text-emerald-800'], ['pending', 'Needs your check', 'At least one requirement could not be confirmed from the CV. Check it before shortlisting.', 'text-amber-800'], ['ineligible', 'Not eligible', 'At least one hard requirement is not met.', 'text-rose-800']];
+  const failing = c => (c.mandatoryChecks || []).filter(m => m.status !== 'met').map(m => `${m.status === 'not_met' ? 'Not met' : 'Unclear'}: ${m.requirement}`);
+  const ordered = GROUPS.flatMap(([st]) => list.filter(c => effectiveElig(c).status === st));
+  let lastGroup = null;
+  $('rankingList').innerHTML = ordered.length ? ordered.map(c => { const x = getExtra(c), m = mandatoryAssessment(c), id = esc(c.id), st = effectiveElig(c).status, g = GROUPS.find(G => G[0] === st), n = ordered.filter(o => effectiveElig(o).status === st).length;
+    const head = st !== lastGroup ? `<li class="pt-5 pb-2 border-b-2 border-pwc-line list-none"><h4 class="text-sm font-bold ${g[3]}">${g[1]} (${n})</h4><p class="text-[11px] text-pwc-grey">${g[2]}</p></li>` : ''; lastGroup = st;
+    const why = st !== 'eligible' && failing(c).length ? `<div class="pl-11 mt-1.5 text-[11px] ${g[3]}">${failing(c).slice(0, 3).map(esc).join('<br>')}</div>` : '';
+    const copyFlag = c.jdCopy ? `<div class="pl-11 mt-1.5 text-[11px] text-rose-800 font-semibold">⚠ ${c.jdCopy.words} words of this CV repeat the job description. That text was given no credit.</div>` : '';
+    return head + `<li class="py-4 border-b border-pwc-line last:border-0">
     <div class="flex items-center gap-3"><span class="w-8 h-8 rounded-full bg-pwc-charcoal text-white text-sm font-bold flex items-center justify-center shrink-0">${c.rank}</span>
       <div class="min-w-0 flex-1"><button type="button" onclick="openAssessment('${id}','overview')" class="text-sm font-bold truncate hover:text-pwc-burgundy text-left max-w-full">${esc(c.name)}</button> <span class="text-[10px] font-medium text-pwc-grey">${id}</span><div class="text-[11px] text-pwc-grey truncate">${esc((x.employment.current && x.employment.current.title) || c.currentRoleTitle)}${x.employment.current && x.employment.current.employer ? ' · ' + esc(x.employment.current.employer) : ''}</div></div>
       ${getBadge(c.qualificationStatus)}<span class="text-lg font-bold text-pwc-burgundy w-14 text-right num">${c.overallFitScore}%</span></div>
+    ${why}${copyFlag}
     <div class="pl-11 mt-2 flex flex-wrap items-center gap-1.5">${chip('Total exp: <strong>' + yrsTxt(x.employment.totalMonths, x.employment.totalEstimated) + '</strong>')}${chip('Relevant: <strong>' + yrsTxt(x.employment.relevantMonths, x.employment.totalEstimated) + '</strong>')}${ageChip(c)}${chip('Mandatory: <strong>' + esc(m.label) + '</strong>')}${eligBadge(c)}</div>
     <div class="pl-11 mt-2.5">${eligControl(c)}</div>
     <details class="pl-11 mt-2" ${c.rank === 1 ? 'open' : ''}><summary class="cursor-pointer text-xs font-bold text-pwc-burgundy">Why ${esc(c.name)} is ranked #${c.rank}</summary>
