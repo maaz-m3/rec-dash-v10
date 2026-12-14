@@ -13,7 +13,7 @@ TalentLens runs as a static page with 14 script files plus one Cloudflare Pages 
 | Restructure the code (below) | Manahil | Step 1 done 2026-12-10; steps 2–4 not started |
 | Fix the screening engine findings ([review](reviews/2026-12-10-screening-engine-review.md)) | Manahil | Suggested changes written 2026-12-10; none applied; product scope question open for Maaz |
 | JD rubric: show the gates, the five areas and how each is measured for every JD, plus a per-candidate score sheet | Manahil | Built 2026-12-11 (`js/14-rubric.js`); display only, eval scores unchanged |
-| Improvement plan: seven ranked changes for Maaz to implement ([review](reviews/2026-12-14-improvement-plan.md)) | Maaz | Written 2026-12-14; changes 3 and 5 need his decision first |
+| Improvement plan: seven ranked changes ([review](reviews/2026-12-14-improvement-plan.md)) | Manahil | Built 2026-12-14 apart from the Cloudflare sign-in and rate-limit rule (change 3, needs Maaz) and Gemini batching (change 7, needs timings). Gemini switched off the same day. Test set: TA shortlists eligible 0/4 → 4/4, Director 1/4 → 4/4, no wrong passes or rejections in any set |
 
 ## Proposed restructure
 

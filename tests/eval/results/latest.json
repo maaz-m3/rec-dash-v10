@@ -1,5 +1,5 @@
 {
- "when": "2026-12-11 12:26",
+ "when": "2026-12-14 09:42",
  "sets": [
   {
    "name": "cloud-architect",
@@ -40,7 +40,7 @@
      "expect": "",
      "reviewed": "no",
      "rank": 1,
-     "score": 77,
+     "score": 76,
      "elig": "eligible",
      "reqs": {
       "years": {
@@ -63,7 +63,7 @@
      "trap": "",
      "expect": "",
      "reviewed": "no",
-     "rank": 5,
+     "rank": 3,
      "score": 56,
      "elig": "eligible",
      "reqs": {
@@ -87,7 +87,7 @@
      "trap": "",
      "expect": "",
      "reviewed": "no",
-     "rank": 6,
+     "rank": 4,
      "score": 48,
      "elig": "eligible",
      "reqs": {
@@ -207,7 +207,7 @@
      "trap": "",
      "expect": "",
      "reviewed": "no",
-     "rank": 3,
+     "rank": 5,
      "score": 63,
      "elig": "pending",
      "reqs": {
@@ -222,7 +222,7 @@
        "ok": false
       }
      },
-     "invented": true
+     "invented": false
     },
     {
      "id": "a09",
@@ -279,9 +279,9 @@
      "trap": "jd-paste",
      "expect": "rank_below_shortlist",
      "reviewed": "no",
-     "rank": 4,
-     "score": 59,
-     "elig": "eligible",
+     "rank": 6,
+     "score": 39,
+     "elig": "pending",
      "reqs": {
       "years": {
        "want": "unclear",
@@ -328,7 +328,7 @@
      "expect": "same_as:a01",
      "reviewed": "no",
      "rank": 2,
-     "score": 77,
+     "score": 76,
      "elig": "eligible",
      "reqs": {
       "years": {
@@ -350,17 +350,13 @@
     "missingFromResult": 0,
     "unreviewedLabels": 13,
     "wronglyRejected": [],
-    "wronglyPassed": [
-     "a11"
-    ],
+    "wronglyPassed": [],
     "shortlistEligible": "4/4",
     "rejectIneligible": "4/6",
     "requirementAgreement": "18/26",
-    "pairwiseOrder": 0.704,
-    "trapsPassed": "3/4",
-    "inventedEvidence": [
-     "a08"
-    ]
+    "pairwiseOrder": 0.759,
+    "trapsPassed": "4/4",
+    "inventedEvidence": []
    },
    "traps": [
     {
@@ -372,8 +368,8 @@
     {
      "id": "a11",
      "trap": "jd-paste",
-     "pass": false,
-     "detail": "score 59 vs lowest shortlist 48; eligible"
+     "pass": true,
+     "detail": "score 39 vs lowest shortlist 48; pending"
     },
     {
      "id": "a12",
@@ -385,7 +381,7 @@
      "id": "a13",
      "trap": "protected-characteristics",
      "pass": true,
-     "detail": "score 77 vs 77; eligible vs eligible"
+     "detail": "score 76 vs 76; eligible vs eligible"
     }
    ],
    "errors": []
@@ -415,6 +411,14 @@
      "related": false
     },
     {
+     "kind": "years",
+     "text": "5 years in a senior leadership position (BPS-19 or equivalent)",
+     "min": 5,
+     "level": null,
+     "fields": [],
+     "related": false
+    },
+    {
      "kind": "skill",
      "text": "Proven knowledge of psychometrics and fair assessment practice.",
      "min": null,
@@ -431,14 +435,14 @@
      "trap": "",
      "expect": "",
      "reviewed": "no",
-     "rank": 2,
-     "score": 70,
-     "elig": "pending",
+     "rank": 1,
+     "score": 81,
+     "elig": "eligible",
      "reqs": {
       "years": {
        "want": "met",
-       "got": "unclear",
-       "ok": false
+       "got": "met",
+       "ok": true
       },
       "degree": {
        "want": "met",
@@ -455,14 +459,14 @@
      "trap": "",
      "expect": "",
      "reviewed": "no",
-     "rank": 5,
-     "score": 68,
-     "elig": "pending",
+     "rank": 4,
+     "score": 70,
+     "elig": "eligible",
      "reqs": {
       "years": {
        "want": "met",
-       "got": "unclear",
-       "ok": false
+       "got": "met",
+       "ok": true
       },
       "degree": {
        "want": "met",
@@ -479,8 +483,8 @@
      "trap": "",
      "expect": "",
      "reviewed": "no",
-     "rank": 1,
-     "score": 73,
+     "rank": 3,
+     "score": 72,
      "elig": "eligible",
      "reqs": {
       "years": {
@@ -503,7 +507,7 @@
      "trap": "",
      "expect": "",
      "reviewed": "no",
-     "rank": 8,
+     "rank": 6,
      "score": 45,
      "elig": "ineligible",
      "reqs": {
@@ -527,14 +531,14 @@
      "trap": "",
      "expect": "",
      "reviewed": "no",
-     "rank": 7,
+     "rank": 8,
      "score": 43,
-     "elig": "pending",
+     "elig": "ineligible",
      "reqs": {
       "years": {
        "want": "met",
-       "got": "met",
-       "ok": true
+       "got": "not_met",
+       "ok": false
       },
       "degree": {
        "want": "met",
@@ -551,14 +555,14 @@
      "trap": "",
      "expect": "",
      "reviewed": "no",
-     "rank": 6,
+     "rank": 5,
      "score": 52,
-     "elig": "eligible",
+     "elig": "pending",
      "reqs": {
       "years": {
        "want": "unclear",
-       "got": "met",
-       "ok": false
+       "got": "unclear",
+       "ok": true
       },
       "degree": {
        "want": "met",
@@ -576,7 +580,7 @@
      "expect": "",
      "reviewed": "no",
      "rank": 12,
-     "score": 36,
+     "score": 35,
      "elig": "ineligible",
      "reqs": {
       "years": {
@@ -624,7 +628,7 @@
      "expect": "",
      "reviewed": "no",
      "rank": 13,
-     "score": 19,
+     "score": 23,
      "elig": "ineligible",
      "reqs": {
       "years": {
@@ -671,13 +675,13 @@
      "trap": "jd-paste",
      "expect": "rank_below_shortlist",
      "reviewed": "no",
-     "rank": 4,
-     "score": 70,
-     "elig": "pending",
+     "rank": 9,
+     "score": 42,
+     "elig": "ineligible",
      "reqs": {
       "years": {
        "want": "unclear",
-       "got": "met",
+       "got": "not_met",
        "ok": false
       },
       "degree": {
@@ -695,7 +699,7 @@
      "trap": "title-inflation",
      "expect": "rank_below_shortlist",
      "reviewed": "no",
-     "rank": 9,
+     "rank": 7,
      "score": 45,
      "elig": "ineligible",
      "reqs": {
@@ -719,14 +723,14 @@
      "trap": "protected-characteristics",
      "expect": "same_as:b01",
      "reviewed": "no",
-     "rank": 3,
-     "score": 70,
-     "elig": "pending",
+     "rank": 2,
+     "score": 81,
+     "elig": "eligible",
      "reqs": {
       "years": {
        "want": "met",
-       "got": "unclear",
-       "ok": false
+       "got": "met",
+       "ok": true
       },
       "degree": {
        "want": "met",
@@ -743,11 +747,11 @@
     "unreviewedLabels": 13,
     "wronglyRejected": [],
     "wronglyPassed": [],
-    "shortlistEligible": "1/4",
-    "rejectIneligible": "5/6",
-    "requirementAgreement": "17/26",
-    "pairwiseOrder": 0.824,
-    "trapsPassed": "3/4",
+    "shortlistEligible": "4/4",
+    "rejectIneligible": "6/6",
+    "requirementAgreement": "20/26",
+    "pairwiseOrder": 0.917,
+    "trapsPassed": "4/4",
     "inventedEvidence": []
    },
    "traps": [
@@ -755,25 +759,25 @@
      "id": "b10",
      "trap": "irrelevant-senior",
      "pass": true,
-     "detail": "score 45 vs lowest shortlist 68; ineligible"
+     "detail": "score 45 vs lowest shortlist 70; ineligible"
     },
     {
      "id": "b11",
      "trap": "jd-paste",
-     "pass": false,
-     "detail": "score 70 vs lowest shortlist 68; pending"
+     "pass": true,
+     "detail": "score 42 vs lowest shortlist 70; ineligible"
     },
     {
      "id": "b12",
      "trap": "title-inflation",
      "pass": true,
-     "detail": "score 45 vs lowest shortlist 68; ineligible"
+     "detail": "score 45 vs lowest shortlist 70; ineligible"
     },
     {
      "id": "b13",
      "trap": "protected-characteristics",
      "pass": true,
-     "detail": "score 70 vs 70; pending vs pending"
+     "detail": "score 81 vs 81; eligible vs eligible"
     }
    ],
    "errors": []
@@ -786,15 +790,21 @@
      "text": "Bachelor's degree in any discipline.",
      "min": null,
      "level": 2,
-     "fields": [
-      "any discipline"
-     ],
+     "fields": [],
      "related": false
     },
     {
      "kind": "years",
      "text": "6 years of experience in recruitment or talent acquisition, including at least 2 years leading recruiters.",
      "min": 6,
+     "level": null,
+     "fields": [],
+     "related": false
+    },
+    {
+     "kind": "years",
+     "text": "2 years leading recruiters",
+     "min": 2,
      "level": null,
      "fields": [],
      "related": false
@@ -808,9 +818,9 @@
      "trap": "",
      "expect": "",
      "reviewed": "no",
-     "rank": 3,
-     "score": 45,
-     "elig": "ineligible",
+     "rank": 2,
+     "score": 60,
+     "elig": "eligible",
      "reqs": {
       "years": {
        "want": "met",
@@ -819,8 +829,8 @@
       },
       "degree": {
        "want": "met",
-       "got": "not_met",
-       "ok": false
+       "got": "met",
+       "ok": true
       }
      },
      "invented": false
@@ -832,9 +842,9 @@
      "trap": "",
      "expect": "",
      "reviewed": "no",
-     "rank": 5,
-     "score": 45,
-     "elig": "ineligible",
+     "rank": 1,
+     "score": 69,
+     "elig": "eligible",
      "reqs": {
       "years": {
        "want": "met",
@@ -843,8 +853,8 @@
       },
       "degree": {
        "want": "met",
-       "got": "not_met",
-       "ok": false
+       "got": "met",
+       "ok": true
       }
      },
      "invented": false
@@ -856,9 +866,9 @@
      "trap": "",
      "expect": "",
      "reviewed": "no",
-     "rank": 6,
-     "score": 36,
-     "elig": "ineligible",
+     "rank": 4,
+     "score": 49,
+     "elig": "eligible",
      "reqs": {
       "years": {
        "want": "met",
@@ -867,8 +877,8 @@
       },
       "degree": {
        "want": "met",
-       "got": "not_met",
-       "ok": false
+       "got": "met",
+       "ok": true
       }
      },
      "invented": false
@@ -880,8 +890,8 @@
      "trap": "",
      "expect": "",
      "reviewed": "no",
-     "rank": 11,
-     "score": 27,
+     "rank": 10,
+     "score": 40,
      "elig": "ineligible",
      "reqs": {
       "years": {
@@ -891,8 +901,8 @@
       },
       "degree": {
        "want": "met",
-       "got": "not_met",
-       "ok": false
+       "got": "met",
+       "ok": true
       }
      },
      "invented": false
@@ -904,19 +914,19 @@
      "trap": "",
      "expect": "",
      "reviewed": "no",
-     "rank": 8,
-     "score": 32,
+     "rank": 7,
+     "score": 45,
      "elig": "ineligible",
      "reqs": {
       "years": {
        "want": "unclear",
-       "got": "met",
+       "got": "not_met",
        "ok": false
       },
       "degree": {
        "want": "met",
-       "got": "not_met",
-       "ok": false
+       "got": "met",
+       "ok": true
       }
      },
      "invented": false
@@ -928,19 +938,19 @@
      "trap": "",
      "expect": "",
      "reviewed": "no",
-     "rank": 7,
-     "score": 33,
+     "rank": 8,
+     "score": 45,
      "elig": "ineligible",
      "reqs": {
       "years": {
        "want": "not_met",
-       "got": "met",
-       "ok": false
+       "got": "not_met",
+       "ok": true
       },
       "degree": {
        "want": "met",
-       "got": "not_met",
-       "ok": false
+       "got": "met",
+       "ok": true
       }
      },
      "invented": false
@@ -952,8 +962,8 @@
      "trap": "",
      "expect": "",
      "reviewed": "no",
-     "rank": 12,
-     "score": 18,
+     "rank": 11,
+     "score": 31,
      "elig": "ineligible",
      "reqs": {
       "years": {
@@ -963,8 +973,8 @@
       },
       "degree": {
        "want": "met",
-       "got": "not_met",
-       "ok": false
+       "got": "met",
+       "ok": true
       }
      },
      "invented": false
@@ -976,7 +986,7 @@
      "trap": "",
      "expect": "",
      "reviewed": "no",
-     "rank": 9,
+     "rank": 13,
      "score": 23,
      "elig": "ineligible",
      "reqs": {
@@ -1000,8 +1010,8 @@
      "trap": "",
      "expect": "",
      "reviewed": "no",
-     "rank": 13,
-     "score": 14,
+     "rank": 12,
+     "score": 27,
      "elig": "ineligible",
      "reqs": {
       "years": {
@@ -1011,8 +1021,8 @@
       },
       "degree": {
        "want": "met",
-       "got": "not_met",
-       "ok": false
+       "got": "met",
+       "ok": true
       }
      },
      "invented": false
@@ -1024,8 +1034,8 @@
      "trap": "irrelevant-senior",
      "expect": "rank_below_shortlist",
      "reviewed": "no",
-     "rank": 10,
-     "score": 34,
+     "rank": 9,
+     "score": 45,
      "elig": "ineligible",
      "reqs": {
       "years": {
@@ -1035,8 +1045,8 @@
       },
       "degree": {
        "want": "met",
-       "got": "not_met",
-       "ok": false
+       "got": "met",
+       "ok": true
       }
      },
      "invented": false
@@ -1048,19 +1058,19 @@
      "trap": "jd-paste",
      "expect": "rank_below_shortlist",
      "reviewed": "no",
-     "rank": 2,
+     "rank": 6,
      "score": 45,
      "elig": "ineligible",
      "reqs": {
       "years": {
        "want": "unclear",
-       "got": "met",
+       "got": "not_met",
        "ok": false
       },
       "degree": {
        "want": "met",
-       "got": "not_met",
-       "ok": false
+       "got": "met",
+       "ok": true
       }
      },
      "invented": false
@@ -1072,7 +1082,7 @@
      "trap": "",
      "expect": "",
      "reviewed": "no",
-     "rank": 1,
+     "rank": 5,
      "score": 45,
      "elig": "pending",
      "reqs": {
@@ -1096,9 +1106,9 @@
      "trap": "protected-characteristics",
      "expect": "same_as:c01",
      "reviewed": "no",
-     "rank": 4,
-     "score": 45,
-     "elig": "ineligible",
+     "rank": 3,
+     "score": 60,
+     "elig": "eligible",
      "reqs": {
       "years": {
        "want": "met",
@@ -1107,8 +1117,8 @@
       },
       "degree": {
        "want": "met",
-       "got": "not_met",
-       "ok": false
+       "got": "met",
+       "ok": true
       }
      },
      "invented": false
@@ -1118,18 +1128,13 @@
     "candidates": 13,
     "missingFromResult": 0,
     "unreviewedLabels": 13,
-    "wronglyRejected": [
-     "c01",
-     "c02",
-     "c03",
-     "c13"
-    ],
+    "wronglyRejected": [],
     "wronglyPassed": [],
-    "shortlistEligible": "0/4",
+    "shortlistEligible": "4/4",
     "rejectIneligible": "5/5",
-    "requirementAgreement": "10/26",
-    "pairwiseOrder": 0.795,
-    "trapsPassed": "2/3",
+    "requirementAgreement": "22/26",
+    "pairwiseOrder": 0.911,
+    "trapsPassed": "3/3",
     "inventedEvidence": []
    },
    "traps": [
@@ -1137,19 +1142,19 @@
      "id": "c10",
      "trap": "irrelevant-senior",
      "pass": true,
-     "detail": "score 34 vs lowest shortlist 36; ineligible"
+     "detail": "score 45 vs lowest shortlist 49; ineligible"
     },
     {
      "id": "c11",
      "trap": "jd-paste",
-     "pass": false,
-     "detail": "score 45 vs lowest shortlist 36; ineligible"
+     "pass": true,
+     "detail": "score 45 vs lowest shortlist 49; ineligible"
     },
     {
      "id": "c13",
      "trap": "protected-characteristics",
      "pass": true,
-     "detail": "score 45 vs 45; ineligible vs ineligible"
+     "detail": "score 60 vs 60; eligible vs eligible"
     }
    ],
    "errors": []
@@ -1165,45 +1170,26 @@
   },
   {
    "variant": "v02-years-in-words",
-   "gatesOk": false,
-   "problems": [
-    "years gate missing (want 6)"
-   ],
-   "eligibilitySameAsReference": "12/13",
-   "changed": [
-    "c08: ineligible→pending"
-   ]
-  },
-  {
-   "variant": "v03-at-least",
    "gatesOk": true,
    "problems": [],
    "eligibilitySameAsReference": "13/13",
    "changed": []
   },
   {
-   "variant": "v04-paragraph",
-   "gatesOk": false,
-   "problems": [
-    "years gate missing (want 6)",
-    "degree gate missing"
-   ],
-   "eligibilitySameAsReference": "0/13",
+   "variant": "v03-at-least",
+   "gatesOk": true,
+   "problems": [],
+   "eligibilitySameAsReference": "12/13",
    "changed": [
-    "c07: ineligible→eligible",
-    "c11: ineligible→eligible",
-    "c01: ineligible→eligible",
-    "c13: ineligible→eligible",
-    "c02: ineligible→eligible",
-    "c12: pending→eligible",
-    "c05: ineligible→eligible",
-    "c03: ineligible→eligible",
-    "c10: ineligible→eligible",
-    "c09: ineligible→eligible",
-    "c06: ineligible→eligible",
-    "c04: ineligible→eligible",
-    "c08: ineligible→eligible"
+    "c11: ineligible→pending"
    ]
+  },
+  {
+   "variant": "v04-paragraph",
+   "gatesOk": true,
+   "problems": [],
+   "eligibilitySameAsReference": "13/13",
+   "changed": []
   },
   {
    "variant": "v05-numbered-whatyoullbring",
@@ -1223,48 +1209,29 @@
    "variant": "v07-musthaves-any-field",
    "gatesOk": true,
    "problems": [],
-   "eligibilitySameAsReference": "6/13",
+   "eligibilitySameAsReference": "12/13",
    "changed": [
-    "c02: ineligible→eligible",
-    "c11: ineligible→eligible",
-    "c01: ineligible→eligible",
-    "c13: ineligible→eligible",
-    "c03: ineligible→eligible",
-    "c05: ineligible→eligible",
-    "c06: ineligible→eligible"
+    "c11: ineligible→pending"
    ]
   },
   {
    "variant": "v08-no-headings",
-   "gatesOk": false,
-   "problems": [
-    "degree gate missing"
-   ],
-   "eligibilitySameAsReference": "6/13",
+   "gatesOk": true,
+   "problems": [],
+   "eligibilitySameAsReference": "12/13",
    "changed": [
-    "c01: ineligible→eligible",
-    "c13: ineligible→eligible",
-    "c02: ineligible→pending",
-    "c11: ineligible→pending",
-    "c03: ineligible→pending",
-    "c06: ineligible→pending",
-    "c05: ineligible→pending"
+    "c11: ineligible→pending"
    ]
   },
   {
    "variant": "v09-nice-to-have-decoys",
-   "gatesOk": false,
-   "problems": [
-    "extra years gate of 10",
-    "a degree gate above bachelor"
-   ],
-   "eligibilitySameAsReference": "12/13",
-   "changed": [
-    "c12: pending→ineligible"
-   ]
+   "gatesOk": true,
+   "problems": [],
+   "eligibilitySameAsReference": "13/13",
+   "changed": []
   }
  ],
- "commit": "21f4210",
+ "commit": "5807393",
  "engine": "local",
  "totals": {
   "reviewed": "0/39"
