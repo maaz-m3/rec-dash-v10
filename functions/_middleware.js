@@ -96,6 +96,13 @@ ${failed ? '<p role="alert">Incorrect username or password. Please try again.</p
 </main>
 <footer>PwC TalentLens &nbsp;·&nbsp; Recruitment</footer>
 <script nonce="${nonce}">
+// Invitation links carry only a username in the browser fragment.
+const invited = new URLSearchParams(location.hash.slice(1)).get('user');
+if (invited && /^[\\w.-]{1,64}$/.test(invited)) {
+  document.getElementById('user').value = invited;
+  document.getElementById('password').focus();
+  history.replaceState(null, '', location.pathname);
+}
 const toggle = document.getElementById('show');
 const password = document.getElementById('password');
 toggle.onclick = () => {
