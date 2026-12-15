@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>TalentLens | AI Recruitment Screening & Decision Support</title>
+<title>TalentLens | Recruitment</title>
 <meta name="description" content="TalentLens: AI-assisted CV screening, competency benchmarking and candidate cost-benefit analysis.">
 <meta name="application-name" content="TalentLens">
 <meta property="og:title" content="TalentLens">
@@ -122,10 +122,6 @@ body{background:#F1F1F0!important;color:#343434}
 .insight{background:linear-gradient(135deg,#FFF4EB,#FBE7D9);color:#343434;border:1px solid #F0D6C5}
 .insight .text-gray-100{color:#555!important}.insight .bg-white{background:#F47721!important;color:#fff!important}
 .insight [class*="bg-[#3a2a22]"]{background:#FFE0CC!important;color:#C85A16!important}
-#view-intake>div:first-child{background:linear-gradient(115deg,#FFF1E6 0%,#F8E5D8 100%)!important;color:#343434!important;border:1px solid #F0D8C8}
-#view-intake>div:first-child .text-gray-300{color:#666!important}
-#view-intake>div:first-child .eyebrow{color:#C85A16!important}
-#view-intake>div:first-child .absolute{opacity:.25}
 #view-intake .bg-pwc-charcoal{color:#343434}
 #kpiTopScore{background:#FFF0E5;color:#C85A16}
 #funnelBars .bg-pwc-orange{background:#F47721}
@@ -143,8 +139,8 @@ button.bg-pwc-orange,button[class*="bg-[#FD5108]"]{box-shadow:0 5px 14px rgba(24
 #rp-overview .relative>canvas{filter:drop-shadow(0 3px 5px rgba(60,50,40,.04))}
 @keyframes tlRise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 @keyframes tlPulse{0%,100%{box-shadow:0 0 0 0 rgba(244,119,33,.12)}50%{box-shadow:0 0 0 5px rgba(244,119,33,0)}}
-#analyzeBtn:hover{transform:translateY(-1px);filter:saturate(1.05)}
-#aiStatusChip{animation:tlPulse 2.8s infinite}
+
+
 @media(max-width:1023px){.sidebar{background:#fff}.topbar{top:8px}}
 @media(prefers-reduced-motion:reduce){.glass-card,.nav-item,button{transition:none!important}#aiStatusChip{animation:none!important}}
 
@@ -164,6 +160,82 @@ button.bg-pwc-orange,button[class*="bg-[#FD5108]"]{box-shadow:0 5px 14px rgba(24
 .workspace table :is(td,th){line-height:1.5}
 .workspace table.text-xs,.workspace table[class*="text-[11px]"]{font-size:.8125rem}
 @media(prefers-reduced-motion:reduce){.sidebar-exit span,#rp-overview *{animation:none!important;transition:none!important}}
+/* Workspace controls */
+.topbar{gap:10px;padding:10px 14px;background:linear-gradient(110deg,#ffffffed 5%,#ffeadac9 56%,#ffffffed 92%);border:1px solid #fff;backdrop-filter:blur(22px) saturate(135%);box-shadow:0 6px 20px #5629070b,inset 0 0 0 1px #7134000b}
+.search-wrap{min-width:0;max-width:620px}
+.search-wrap>svg{z-index:1;color:#615a55!important}
+#accountPanel{isolation:isolate}
+.search-in,.topbar .icon-btn,#accountToggle,.ws-head button,.workspace button:is(.bg-white,.bg-pwc-light,.border),.sidebar-exit button{
+  background-image:linear-gradient(135deg,#ffffffba,#ffffff24);background-color:#ffffff80;
+  border:1px solid #ffffffea;box-shadow:0 2px 6px #4a290911,inset 0 -1px 2px #9459290d,0 0 0 1px #67300512;
+  backdrop-filter:blur(14px);color:#36332f}
+.search-in{height:39px;min-width:0;font-size:13px}
+.search-in::placeholder{color:#69645f}
+.search-in:focus{outline:none;box-shadow:0 0 0 3px #fd51081c,0 0 0 1px #d04a02;background:#fff}
+.workspace button:is(.bg-pwc-orange,#analyzeBtn),#saveChange{
+  background:linear-gradient(170deg,#ff853e,#fd5108);border:1px solid #f66a20;color:#211b17;
+  box-shadow:inset 0 1px #ffffff72,0 2px 0 #c44508,0 5px 12px #c54c001a}
+.workspace #exportReportBtn{background:linear-gradient(150deg,#494744,#222);color:white;border-color:#333}
+.workspace button[aria-selected=true],.workspace button[aria-pressed=true]{border-color:#d04a02}
+button:enabled{cursor:pointer}
+button:disabled{cursor:not-allowed}
+.topbar button:enabled:hover,.ws-head button:enabled:hover,.workspace button:enabled:hover{filter:brightness(.96)}
+.nav-item{font-size:13px;padding:10px 12px}
+#pageTitle{font-size:clamp(1.32rem,1.75vw,1.6rem);font-weight:650;line-height:1.22}
+#pageSub{font-size:13px;margin-top:4px}
+.workspace .ws-head{padding:22px 24px 0}
+#mainContent{padding:22px 24px}
+.workspace .glass-card h2,.workspace .glass-card h3,#rp-overview h3{font-size:15px;font-weight:600;line-height:1.35}
+.workspace .text-sm,.ws-head button{font-size:13px;line-height:1.5}
+.workspace .glass-card .text-3xl{font-size:1.5rem}
+.workspace .glass-card .text-2xl{font-size:1.28rem}
+.workspace .glass-card:hover{transform:none}
+#account{position:relative;flex:none}
+#accountToggle{display:flex;align-items:center;gap:9px;border-radius:22px;padding:4px 11px 4px 5px;font-size:13px;font-weight:600}
+#accountAvatar{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:linear-gradient(145deg,#ffb476,#ff651d);box-shadow:inset 0 1px #ffffff88;color:#2d211b}
+#accountName{max-width:14ch;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#accountToggle[aria-expanded=true] svg{transform:rotate(180deg)}
+#accountPanel,#passwordDialog{background:#fffdfbfa;border:1px solid white;border-radius:18px;box-shadow:0 18px 52px #44230022,0 0 0 1px #57270012;color:#272421;backdrop-filter:blur(22px);font-size:13px}
+#accountPanel{position:absolute;right:0;top:calc(100% + 10px);z-index:65;padding:8px;width:min(240px,80vw)}
+#accountPanel strong{display:block;padding:9px 10px;overflow-wrap:anywhere;border-bottom:1px solid #ebe6e2;margin-bottom:4px}
+#accountPanel button{display:block;text-align:left;width:100%;padding:10px;border-radius:9px;font-weight:500}
+#accountPanel button:hover{background:#fff1e8}
+#accountPanel button:disabled{color:#716e6b}
+#accountHint{font-size:12px;padding:0 10px 10px;color:#65615d}
+#passwordDialog{margin:auto;padding:24px;width:min(390px,92vw);max-height:90dvh}
+#passwordDialog::backdrop{background:#23180952;backdrop-filter:blur(5px)}
+#passwordTitle{font-size:20px;font-weight:650}
+#passwordDialog label{display:block;margin-top:16px;font-weight:600}
+#passwordDialog input[type=password]{display:block;width:100%;padding:10px 12px;border-radius:9px;background:white;border:1px solid #d6d3d1;margin-top:5px;font-weight:400}
+#passwordDialog small,#passwordStatus{display:block;font-size:12px;color:#645d57;margin-top:8px}
+#passwordForm>div{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+#passwordDialog button{padding:10px 14px;font-weight:600;border-radius:10px}
+#cancelChange{background:#f2efec}
+@keyframes panel-in{from{opacity:0;translate:0 6px}to{opacity:1;translate:0 0}}
+@media(prefers-reduced-motion:no-preference){
+  #mainContent>section:not(.hidden),#accountPanel:not([hidden]),#passwordDialog[open],.pop:not(.hidden),[id^="rp-"]:not(.hidden){animation:panel-in .22s ease-out}
+  button,.search-in,#accountToggle svg{transition:scale .14s,translate .16s,box-shadow .18s,filter .18s,background-color .18s,transform .22s}
+  button:enabled:active{scale:.965;translate:0 1px}
+  .ws-head button:enabled:hover:not(:active),#analyzeBtn:enabled:hover:not(:active){translate:0 -1px}
+}
+@media(max-width:700px){
+  .topbar{padding:8px;gap:7px}
+  .topbar .icon-btn{flex:none;width:34px;height:34px}
+  .search-in{height:36px;padding-left:32px;padding-right:5px;font-size:16px}
+  .search-in::placeholder{font-size:12px}
+  .search-wrap>svg{left:10px}
+  .topbar>.flex-1{display:none}
+  #accountToggle{padding:3px 6px 3px 3px;gap:5px}
+  #accountName{max-width:7ch;font-size:12px}
+  #accountToggle svg{width:11px}
+  #accountAvatar{height:26px;width:26px}
+  .workspace .ws-head{padding:18px 14px 0}
+  #mainContent{padding:16px 14px}
+  #passwordDialog input[type=password]{font-size:16px}
+  #searchResults,#notifPanel{position:absolute;width:min(80vw,350px)}
+  #searchResults{left:-36px}
+  #notifPanel{right:-72px}
+}
 </style>
 </head>
 <body class="text-pwc-charcoal font-sans antialiased selection:bg-pwc-orange selection:text-white min-h-screen">
@@ -199,7 +271,7 @@ button.bg-pwc-orange,button[class*="bg-[#FD5108]"]{box-shadow:0 5px 14px rgba(24
     <button type="button" id="menuBtn" onclick="toggleSidebar(true)" class="icon-btn lg:hidden" aria-label="Open navigation"><i data-lucide="menu" class="w-5 h-5"></i></button>
     <div id="searchWrap" class="search-wrap">
       <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-      <input id="globalSearch" type="search" autocomplete="off" aria-label="Search candidates, roles or skills" placeholder="Search for candidates, roles or skills…" oninput="onGlobalSearch(this.value)" class="search-in">
+      <input id="globalSearch" type="search" autocomplete="off" aria-label="Search candidates, roles or skills" placeholder="Search" oninput="onGlobalSearch(this.value)" class="search-in">
       <div id="searchResults" class="pop hidden left-0 right-0 top-12 max-h-80 overflow-y-auto"></div>
     </div>
     <div class="flex-1"></div>
@@ -207,9 +279,18 @@ button.bg-pwc-orange,button[class*="bg-[#FD5108]"]{box-shadow:0 5px 14px rgba(24
       <button type="button" onclick="toggleNotifications()" class="icon-btn" aria-label="Notifications"><i data-lucide="bell" class="w-5 h-5"></i><span id="bellBadge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-pwc-orange text-black text-[10px] font-bold flex items-center justify-center">0</span></button>
       <div id="notifPanel" class="pop hidden right-0 top-12 w-72"></div>
     </div>
-    <div class="flex items-center gap-2.5 pl-2">
-      <div class="w-9 h-9 rounded-full bg-pwc-orange text-black font-bold flex items-center justify-center text-sm" aria-hidden="true">TL</div>
-      <div class="hidden sm:block leading-tight"><div class="text-sm font-semibold text-white">Recruiter</div><div id="profileRole" class="text-[11px] text-gray-400">Recruiter mode</div></div>
+    <div id="account">
+      <button type="button" id="accountToggle" aria-label="Account" aria-expanded="false" aria-controls="accountPanel">
+        <span id="accountAvatar" aria-hidden="true">•</span>
+        <span id="accountName">Account</span>
+        <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+      </button>
+      <div id="accountPanel" hidden>
+        <strong id="accountIdentity">Account</strong>
+        <button type="button" id="changePassword" disabled>Change password</button>
+        <p id="accountHint" role="status">Loading account…</p>
+        <form method="post" action="/logout"><button>Sign out</button></form>
+      </div>
     </div>
   </header>
   <div class="workspace">
@@ -217,7 +298,7 @@ button.bg-pwc-orange,button[class*="bg-[#FD5108]"]{box-shadow:0 5px 14px rgba(24
       <div class="min-w-0"><h1 id="pageTitle" class="font-serif text-3xl font-bold tracking-tight">Engagement Intake</h1><p id="pageSub" class="text-sm text-pwc-grey mt-1">Upload the job description and CVs, and set eligibility criteria.</p></div>
       <div class="flex flex-wrap items-center gap-2">
         <span class="hidden md:inline-flex items-center px-3 py-1.5 rounded-full bg-pwc-light border border-pwc-line text-xs font-medium text-pwc-slate"><span class="w-2 h-2 rounded-full bg-pwc-orange mr-2"></span><span id="activeRoleLabel">Ready for engagement</span></span>
-        <button onclick="loadSampleInputs()" class="text-sm font-semibold px-4 py-2.5 rounded-full border border-pwc-line hover:border-pwc-orange bg-white flex items-center gap-2"><i data-lucide="sparkles" class="w-4 h-4 text-pwc-orange"></i><span>Try sample CVs</span></button>
+        <button onclick="loadSampleInputs()" class="text-sm font-semibold px-4 py-2.5 rounded-full border border-pwc-line hover:border-pwc-orange bg-white flex items-center gap-2"><i data-lucide="files" class="w-4 h-4 text-pwc-orange"></i><span>Try sample CVs</span></button>
         <button onclick="exportRecruitmentReport()" id="exportReportBtn" class="hidden text-sm font-semibold px-4 py-2.5 rounded-full bg-[#1c1c1c] text-white hover:bg-black items-center gap-2"><i data-lucide="download" class="w-4 h-4"></i><span>Export Report</span></button>
       </div>
     </div>
@@ -225,14 +306,6 @@ button.bg-pwc-orange,button[class*="bg-[#FD5108]"]{box-shadow:0 5px 14px rgba(24
 
 <!-- ===================== 1. INTAKE ===================== -->
 <section id="view-intake" class="space-y-6">
-  <div class="bg-pwc-charcoal text-white rounded-2xl p-6 sm:p-8 relative overflow-hidden">
-    <div class="absolute right-0 top-0 h-full w-1/3 bg-gradient-to-l from-pwc-orange/30 to-transparent pointer-events-none"></div>
-    <div class="relative z-10 max-w-3xl">
-      <div class="eyebrow !text-orange-300 mb-3">TalentLens screening engine</div>
-      <h1 class="font-serif text-2xl sm:text-3xl font-bold tracking-tight mb-2">Screen candidates, benchmark competencies and model hiring economics</h1>
-      <p class="text-gray-300 text-sm sm:text-base leading-relaxed">Upload the Job Description and candidate CVs (PDF, Word, or scanned image). TalentLens reads each CV, scores it on five evidence-based competency dimensions, explains the ranking, and supports a PKR cost-benefit view for every candidate.</p>
-    </div>
-  </div>
   <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
     <div class="lg:col-span-5 glass-card rounded-2xl p-6 flex flex-col justify-between">
       <div>
@@ -273,8 +346,8 @@ button.bg-pwc-orange,button[class*="bg-[#FD5108]"]{box-shadow:0 5px 14px rgba(24
         </div>
       </div>
       <div class="mt-6 pt-5 border-t border-pwc-line flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div class="flex flex-wrap items-center gap-2 text-xs text-pwc-slate"><i data-lucide="shield-check" class="w-4 h-4 text-pwc-orange shrink-0"></i><span>Evidence-based scoring powered by Gemini AI</span><span id="aiStatusChip" class="px-2 py-0.5 rounded-full border text-[11px] font-semibold bg-gray-100 text-pwc-grey border-gray-200">Checking AI…</span></div>
-        <button id="analyzeBtn" onclick="runRecruitmentAnalysis()" class="w-full sm:w-auto px-6 py-3 rounded-lg bg-pwc-orange hover:bg-pwc-burgundy text-black hover:text-white font-bold text-sm transition-colors flex items-center justify-center gap-2"><i data-lucide="play" class="w-4 h-4"></i><span>Run screening & benchmark</span></button>
+        <div class="flex flex-wrap items-center gap-2 text-xs text-pwc-slate"><i data-lucide="shield-check" class="w-4 h-4 text-pwc-orange shrink-0"></i><span>Screening method</span><span id="aiStatusChip" class="px-2 py-0.5 rounded-full border text-[11px] font-semibold bg-gray-100 text-pwc-grey border-gray-200">Checking…</span></div>
+        <button id="analyzeBtn" onclick="runRecruitmentAnalysis()" class="w-full sm:w-auto px-6 py-3 rounded-lg bg-pwc-orange hover:bg-pwc-burgundy text-black hover:text-white font-bold text-sm transition-colors flex items-center justify-center gap-2"><i data-lucide="play" class="w-4 h-4"></i><span>Run screening</span></button>
       </div>
     </div>
   </div>
@@ -293,7 +366,7 @@ button.bg-pwc-orange,button[class*="bg-[#FD5108]"]{box-shadow:0 5px 14px rgba(24
 <div id="analysisLoader" class="hidden fixed inset-0 bg-pwc-charcoal/70 z-50 items-center justify-center p-4" role="alertdialog" aria-live="assertive" aria-label="TalentLens is evaluating candidates">
   <div class="bg-white rounded-2xl max-w-md w-full p-7 shadow-2xl text-center animate-slide-up">
     <div class="w-14 h-14 rounded-xl bg-pwc-light flex items-center justify-center mx-auto mb-4"><div class="w-7 h-7 border-[3px] border-pwc-orange border-t-transparent rounded-full animate-spin"></div></div>
-    <h3 class="font-serif text-xl font-bold mb-1">TalentLens is evaluating the candidate pool</h3>
+    <h3 class="font-serif text-xl font-bold mb-1">Reviewing CVs…</h3>
     <p id="loaderStatusText" class="text-sm text-pwc-grey mb-4">Mapping candidate evidence to JD competencies...</p>
     <div class="w-full bg-pwc-light rounded-full h-2 overflow-hidden"><div id="loaderProgressBar" class="bg-pwc-orange h-2 rounded-full transition-all duration-500" style="width:35%"></div></div>
     <p id="loaderElapsed" class="text-xs text-pwc-grey mt-3 min-h-[1rem]"></p>
@@ -483,7 +556,7 @@ button.bg-pwc-orange,button[class*="bg-[#FD5108]"]{box-shadow:0 5px 14px rgba(24
 </main>
 
 <footer class="px-6 lg:px-8 pb-6 pt-2 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-pwc-grey">
-  <span>© 2026 TalentLens. AI-assisted screening supports, and does not replace, recruiter judgement.</span>
+  <span>© 2026 TalentLens</span>
   <span>Not an officially endorsed PwC product unless separately approved.</span>
 </footer>
   </div>
@@ -507,5 +580,18 @@ button.bg-pwc-orange,button[class*="bg-[#FD5108]"]{box-shadow:0 5px 14px rgba(24
 
 
 
+<dialog id="passwordDialog" aria-labelledby="passwordTitle">
+  <form id="passwordForm" method="dialog">
+    <h2 id="passwordTitle">Change password</h2>
+    <input id="passwordUser" type="text" autocomplete="username" hidden>
+    <label>Current password<input id="currentPassword" type="password" autocomplete="current-password" required autofocus></label>
+    <label>New password<input id="newPassword" type="password" autocomplete="new-password" minlength="15" maxlength="128" required aria-describedby="passwordHelp"></label>
+    <small id="passwordHelp">Use 15–128 characters. A short phrase works well.</small>
+    <label>Confirm new password<input id="repeatPassword" type="password" autocomplete="new-password" required></label>
+    <p id="passwordStatus" role="status">Saving signs you out on all devices. Export any work you need first.</p>
+    <div><button type="button" id="cancelChange">Cancel</button><button id="saveChange" type="submit">Save password</button></div>
+  </form>
+</dialog>
+<script src="js/15-account.js"></script>
 </body>
 </html>
