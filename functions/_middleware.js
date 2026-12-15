@@ -173,6 +173,70 @@ function redirect(location, token = '', remember = false) {
     'Set-Cookie': `${cookie}=${token}; Path=/; Secure; HttpOnly; SameSite=Lax${token && !remember ? '' : '; Max-Age=' + (token ? lifetime : 0)}` });
 }
 
+// Keep generated invite hashes in ATS_USERS. Rotating an invite resets that account.
+const json = (data, status = 200) => reply(JSON.stringify(data), status, {
+  'Content-Type': 'application/json; charset=utf-8'
+});
+const hex = data => Array.from(new Uint8Array(data), n => n.toString(16).padStart(2, '0')).join('');
+
+async function credential(db, name, invite) {
+  const initial = { hash: invite, salt: '', version: 0 };
+  if (!db) return initial;
+  const seed = hex(await crypto.subtle.digest('SHA-256', bytes(invite)));
+  const select = () => db.prepare('SELECT seed, salt, hash, version FROM tl_passwords WHERE username = ?').bind(name).first();
+  let row;
+  try { row = await select(); }
+  catch (error) {
+    if (!/no such table: (?:main\.)?tl_passwords/i.test(error.message)) throw error;
+    await db.prepare('CREATE TABLE IF NOT EXISTS tl_passwords (username TEXT PRIMARY KEY, seed TEXT NOT NULL, salt TEXT NOT NULL, hash TEXT NOT NULL, version INTEGER NOT NULL)').run();
+    row = await select();
+  }
+  return row && row.seed === seed ? row : { ...initial, seed, version: row?.version || 0 };
+}
+
+async function passwordDigest(password, salt) {
+  if (!salt) return hex(await crypto.subtle.digest('SHA-256', bytes(password)));
+  const material = await crypto.subtle.importKey('raw', bytes(password), 'PBKDF2', false, ['deriveBits']);
+  // Each derivation stays within Workers' per-call PBKDF2 iteration limit.
+  const parts = [];
+  for (let i = 0; i < 6; i++) {
+    parts.push(hex(await crypto.subtle.deriveBits({
+      name: 'PBKDF2', salt: bytes(salt + ':' + i), iterations: 100000, hash: 'SHA-256'
+    }, material, 256)));
+  }
+  return hex(await crypto.subtle.digest('SHA-256', bytes(parts.join(''))));
+}
+
+async function matches(password, record) {
+  const actual = await passwordDigest(password, record.salt);
+  let diff = actual.length ^ record.hash.length;
+  for (let i = 0; i < actual.length; i++) diff |= actual.charCodeAt(i) ^ record.hash.charCodeAt(i);
+  return diff === 0;
+}
+
+async function changePassword(request, db, name, record) {
+  if (request.method !== 'POST') return json({ error: 'POST required.' }, 405);
+  if (request.headers.get('Origin') !== new URL(request.url).origin) return json({ error: 'Forbidden.' }, 403);
+  if (!db) return json({ error: 'Ask your administrator to enable password changes.' }, 503);
+  if (request.headers.get('Content-Type')?.split(';')[0] !== 'application/json' ||
+      Number(request.headers.get('Content-Length')) > 4096) return json({ error: 'Invalid request.' }, 400);
+  const data = await request.json().catch(() => null);
+  const current = data?.current, password = data?.password;
+  if (typeof current !== 'string' || typeof password !== 'string' || password.trim().length < 15 ||
+      password.length > 128 || password === current) {
+    return json({ error: 'Choose a different password with 15 to 128 characters.' }, 400);
+  }
+  if (!await matches(current, record)) return json({ error: 'Current password is incorrect.' }, 403);
+  const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
+  const hash = await passwordDigest(password, salt);
+  const saved = await db.prepare(`INSERT INTO tl_passwords (username, seed, salt, hash, version)
+    VALUES (?, ?, ?, ?, 1) ON CONFLICT(username) DO UPDATE SET
+    seed = excluded.seed, salt = excluded.salt, hash = excluded.hash, version = version + 1
+    WHERE version = ?`).bind(name, record.seed, salt, hash, record.version).run();
+  if (!saved.meta.changes) return json({ error: 'Account updated elsewhere. Sign in again.' }, 409);
+  return reply(null, 204, { 'Set-Cookie': cookie + '=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0' });
+}
+
 export async function onRequest({ request, env, next }) {
   const url = new URL(request.url);
   const post = request.method === 'POST';
@@ -191,27 +255,32 @@ export async function onRequest({ request, env, next }) {
   const now = Math.floor(Date.now() / 1000);
   const key = await crypto.subtle.importKey('raw', bytes(env.ATS_SESSION_KEY), {name:'HMAC', hash:'SHA-256'}, false, ['sign','verify']);
   // Bind sessions to the current credential so rotation invalidates old cookies.
-  const payload = (name, expiry) => bytes(JSON.stringify([name, expiry, users[name]]));
+  const db = env.ATS_ACCOUNTS;
+  const payload = (name, expiry, record) => bytes(JSON.stringify([name, expiry, record.hash]));
   if (url.pathname === '/login') {
     if (!request.headers.get('Content-Type')?.startsWith('application/x-www-form-urlencoded') ||
         Number(request.headers.get('Content-Length')) > 2048) return reply('Invalid form', 400);
     const form = new URLSearchParams(await request.text());
     const name = form.get('user'), password = form.get('password');
     if (!name || !password || !Object.hasOwn(users, name)) return login(true);
-    // Only use random 192-bit passwords from scripts/create-user.mjs.
-    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes(password)));
-    const expected = users[name].match(/../g);
-    if (digest.reduce((diff, b, i) => diff | (b ^ parseInt(expected[i],16)), 0)) return login(true);
+    const record = await credential(db, name, users[name]);
+    if (!await matches(password, record)) return login(true);
     const expiry = String(now + lifetime);
-    const mac = await crypto.subtle.sign('HMAC', key, payload(name, expiry));
+    const mac = await crypto.subtle.sign('HMAC', key, payload(name, expiry, record));
     return redirect('/', [name, expiry, btoa(String.fromCharCode(...new Uint8Array(mac)))].join(':'), form.has('remember'));
   }
 
   const match = request.headers.get('Cookie')?.match(/(?:^|;\s*)__Host-talentlens=([\w.-]{1,64}):(\d{10}):([A-Za-z0-9+/]{43}=)(?:;|$)/);
   if (match) {
     const [, name, expiry, signature] = match;
-    if (Number(expiry) > now && Object.hasOwn(users, name) &&
-        await crypto.subtle.verify('HMAC', key, Uint8Array.from(atob(signature), c => c.charCodeAt(0)), payload(name, expiry))) {
+    if (Number(expiry) > now && Object.hasOwn(users, name)) {
+      const record = await credential(db, name, users[name]);
+      if (!(
+        await crypto.subtle.verify('HMAC', key, Uint8Array.from(atob(signature), c => c.charCodeAt(0)), payload(name, expiry, record)))) {
+        return url.pathname.startsWith('/api/') ? json({error: 'Sign in again.'}, 401) : redirect('/login');
+      }
+      if (url.pathname === '/api/account') return json({username: name, canChange: !!db});
+      if (url.pathname === '/api/account/password') return changePassword(request, db, name, record);
       const upstream = await next();
       const response = new Response(upstream.body, upstream);
       response.headers.set('Cache-Control', 'private, no-store');
