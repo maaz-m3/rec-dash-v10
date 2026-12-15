@@ -139,7 +139,7 @@ ${failed ? '<p role="alert">Incorrect username or password. Please try again.</p
 </button></div></div>
 </div>
 <div class="options">
-<label><input type="checkbox" name="remember">Remember for 8 hours</label>
+<label><input type="checkbox" name="remember">Remember Me</label>
 <details><summary>Forgot password?</summary><p>Contact your TalentLens administrator for a new password. Your old password will stop working after the reset.</p></details>
 </div>
 <button class="submit">Sign in <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
