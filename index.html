@@ -47,7 +47,6 @@ body{background:#121212}
 .sb-sub{margin:4px 0 6px 18px;padding-left:12px;border-left:1px solid #333;display:flex;flex-direction:column;gap:2px}
 .sb-sub button{text-align:left;font-size:12.5px;color:#9a9a9a;padding:7px 10px;border-radius:10px;transition:background .2s,color .2s}
 .sb-sub button:hover{color:#fff;background:#242424}.sb-sub button.on{color:#fff;background:#2a2a2a;font-weight:700}
-.sb-foot{margin-top:auto;border:1px solid #2f2f2f;border-radius:16px;padding:14px;background:linear-gradient(135deg,#262626,#1c1c1c)}
 .app-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:14px}
 .topbar{position:sticky;top:16px;z-index:35;display:flex;align-items:center;gap:12px;background:#1c1c1c;border:1px solid #2c2c2c;border-radius:20px;padding:10px 14px;box-shadow:0 12px 30px -16px rgba(0,0,0,.7)}
 .search-wrap{position:relative;flex:1;max-width:560px}
@@ -108,8 +107,6 @@ body{background:#F1F1F0!important;color:#343434}
 .sb-sub{border-left-color:#E8E5E1}
 .sb-sub button{color:#777}
 .sb-sub button:hover,.sb-sub button.on{color:#333;background:#FFF2E9}
-.sb-foot{background:#F7F5F2;border:1px solid #E9E4DE;color:#444}
-.sb-foot .text-gray-300{color:#666!important}.sb-foot .text-gray-500{color:#888!important}
 .topbar{background:rgba(255,255,255,.94);border:1px solid #E7E5E2;box-shadow:0 8px 24px rgba(35,35,35,.06);backdrop-filter:blur(12px)}
 .search-in{background:#F7F7F6;border:1px solid #E7E5E2;color:#343434}
 .search-in::placeholder{color:#929292}
@@ -151,6 +148,22 @@ button.bg-pwc-orange,button[class*="bg-[#FD5108]"]{box-shadow:0 5px 14px rgba(24
 @media(max-width:1023px){.sidebar{background:#fff}.topbar{top:8px}}
 @media(prefers-reduced-motion:reduce){.glass-card,.nav-item,button{transition:none!important}#aiStatusChip{animation:none!important}}
 
+.sidebar-exit{margin-top:auto;border-top:1px solid #eceae7;padding-top:14px}
+.sidebar-exit button{display:flex;align-items:center;overflow:hidden;width:44px;height:44px;border-radius:12px;background:#f4f3f2;color:#2d2d2d;white-space:nowrap;font-size:14px;font-weight:600;transition:width .22s,background .2s}
+.sidebar-exit svg{flex:none;margin:0 12px}
+.sidebar-exit span{opacity:0;transition:opacity .15s}
+.sidebar-exit button:is(:hover,:focus-visible,:active){width:126px;background:#ffe6d7;color:#932e00}
+.sidebar-exit button:is(:hover,:focus-visible,:active) span{opacity:1}
+#pageTitle{font-size:clamp(1.65rem,2.4vw,2.25rem);line-height:1.14;letter-spacing:-.04em}
+#pageSub{max-width:66ch;line-height:1.55;font-size:.94rem;margin-top:6px}
+.workspace .glass-card h3{line-height:1.3;letter-spacing:-.02em}
+#rp-overview h3{font-size:1.08rem}
+#rp-overview .glass-card p{line-height:1.55;font-size:.84rem}
+#rp-overview .kpi-dark{background:#fff;border-color:#e9e6e3;border-top:3px solid #fd5108}
+#rp-overview .kpi-dark .num{font-variant-numeric:tabular-nums;letter-spacing:-.035em}
+.workspace table :is(td,th){line-height:1.5}
+.workspace table.text-xs,.workspace table[class*="text-[11px]"]{font-size:.8125rem}
+@media(prefers-reduced-motion:reduce){.sidebar-exit span,#rp-overview *{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body class="text-pwc-charcoal font-sans antialiased selection:bg-pwc-orange selection:text-white min-h-screen">
@@ -174,11 +187,12 @@ button.bg-pwc-orange,button[class*="bg-[#FD5108]"]{box-shadow:0 5px 14px rgba(24
     <button role="tab" onclick="switchTab('reports');toggleSidebar(false)" id="tab-reports" class="nav-item" aria-selected="false"><i data-lucide="bar-chart-3"></i><span>Reports & Analytics</span></button>
     <div id="sideSub" class="sb-sub hidden" role="group" aria-label="Reports and analytics sections"></div>
   </nav>
-  <div class="sb-foot">
-    <div class="text-[11px] font-bold uppercase tracking-wider text-[#FD5108] mb-1">Screening engine</div>
-    <div id="sideEngine" class="text-xs text-gray-300 leading-snug">No screening run yet</div>
-    <div class="text-[10px] text-gray-500 mt-2 leading-snug">AI-assisted screening supports, and does not replace, recruiter judgement.</div>
-  </div>
+  <form class="sidebar-exit" action="/logout" method="post">
+    <button aria-label="Sign out" type="submit">
+      <svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5"/></svg>
+      <span>Sign out</span>
+    </button>
+  </form>
 </aside>
 <div class="app-main">
   <header class="topbar">
@@ -197,14 +211,13 @@ button.bg-pwc-orange,button[class*="bg-[#FD5108]"]{box-shadow:0 5px 14px rgba(24
       <div class="w-9 h-9 rounded-full bg-pwc-orange text-black font-bold flex items-center justify-center text-sm" aria-hidden="true">TL</div>
       <div class="hidden sm:block leading-tight"><div class="text-sm font-semibold text-white">Recruiter</div><div id="profileRole" class="text-[11px] text-gray-400">Recruiter mode</div></div>
     </div>
-    <form action="/logout" method="post"><button class="text-sm font-semibold whitespace-nowrap">Sign out</button></form>
   </header>
   <div class="workspace">
     <div class="ws-head">
       <div class="min-w-0"><h1 id="pageTitle" class="font-serif text-3xl font-bold tracking-tight">Engagement Intake</h1><p id="pageSub" class="text-sm text-pwc-grey mt-1">Upload the job description and CVs, and set eligibility criteria.</p></div>
       <div class="flex flex-wrap items-center gap-2">
         <span class="hidden md:inline-flex items-center px-3 py-1.5 rounded-full bg-pwc-light border border-pwc-line text-xs font-medium text-pwc-slate"><span class="w-2 h-2 rounded-full bg-pwc-orange mr-2"></span><span id="activeRoleLabel">Ready for engagement</span></span>
-        <button onclick="loadSampleInputs()" class="text-sm font-semibold px-4 py-2.5 rounded-full border border-pwc-line hover:border-pwc-orange bg-white flex items-center gap-2"><i data-lucide="sparkles" class="w-4 h-4 text-pwc-orange"></i><span>Load Sample Inputs</span></button>
+        <button onclick="loadSampleInputs()" class="text-sm font-semibold px-4 py-2.5 rounded-full border border-pwc-line hover:border-pwc-orange bg-white flex items-center gap-2"><i data-lucide="sparkles" class="w-4 h-4 text-pwc-orange"></i><span>Try sample CVs</span></button>
         <button onclick="exportRecruitmentReport()" id="exportReportBtn" class="hidden text-sm font-semibold px-4 py-2.5 rounded-full bg-[#1c1c1c] text-white hover:bg-black items-center gap-2"><i data-lucide="download" class="w-4 h-4"></i><span>Export Report</span></button>
       </div>
     </div>
@@ -366,7 +379,7 @@ button.bg-pwc-orange,button[class*="bg-[#FD5108]"]{box-shadow:0 5px 14px rgba(24
       </div>
     </div>
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-      <div class="lg:col-span-4 glass-card p-6"><h3 class="text-base font-bold">Eligible vs ineligible</h3><p class="text-xs text-pwc-grey mb-2">Recruiter decisions override automated results</p><div class="relative h-52"><canvas id="eligDoughnutChart" role="img" aria-label="Doughnut chart of eligible, ineligible and pending candidates"></canvas></div></div>
+      <div class="lg:col-span-4 glass-card p-6"><h3 class="text-base font-bold">Eligibility decisions</h3><p class="text-xs text-pwc-grey mb-2">Recruiter decisions override automated results</p><div class="relative h-52"><canvas id="eligDoughnutChart" role="img" aria-label="Doughnut chart of eligible, ineligible and pending candidates"></canvas></div></div>
       <div class="lg:col-span-4 glass-card p-6"><h3 class="text-base font-bold">Screening funnel</h3><p class="text-xs text-pwc-grey mb-3">From CVs received to candidates meeting each JD-match tier</p><div id="funnelBars" class="space-y-3"></div></div>
       <div class="insight lg:col-span-4 p-6 flex flex-col justify-between"><div><span class="inline-block px-2.5 py-1 rounded-full bg-[#3a2a22] text-[#FD5108] text-[11px] font-bold">Recommendation & rationale</span>
         <p id="executiveSummaryText" class="text-sm mt-3 leading-relaxed text-gray-100">Run a screening to see the synthesised summary.</p></div>
