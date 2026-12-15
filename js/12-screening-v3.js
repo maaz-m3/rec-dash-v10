@@ -25,14 +25,19 @@ function screenCandidate(c, crit, tags, jd, ctx, checks, text) {
   const now = new Date(), nowIdx = now.getFullYear() * 12 + now.getMonth(), core = coreSectors(crit);
   const dcrit = crit.find(k => k.kind === 'years' && k.terms.length) || { terms: [], senior: false, orgCond: false }, scrit = crit.find(k => k.kind === 'years' && k.senior);
   const needDom = (dcrit.min || (ctx && ctx.tMin) || 8), needSen = (scrit && scrit.min) || 5;
-  let wMonths = 0, rawDom = 0; const domIv = [];
+  // Employment intervals are half-open. Credit the strongest relevant role
+  // per calendar month, even when the same job appears in multiple CV sections.
+  const credit = new Map(), domIv = [];
   tags.forEach(t => {
     const r = classifyRole(t, dcrit), w = r.v === 'yes' ? Math.max(0.5, secWeight(t.org.sector, core)) : r.v === 'maybe' ? 0.3 : 0;
     if (!w || !t.e.iv) return;
     const age = (nowIdx - t.e.iv.end) / 12, rec = age <= 3 ? 1 : age <= 8 ? 0.85 : age <= 15 ? 0.65 : 0.45;
-    wMonths += t.e.months * w * rec; if (r.v === 'yes') { rawDom += t.e.months; domIv.push(t.e.iv); }
+    for (let month = t.e.iv.start; month < t.e.iv.end; month++) {
+      credit.set(month, Math.max(credit.get(month) || 0, w * rec));
+    }
+    if (r.v === 'yes') domIv.push(t.e.iv);
   });
-  const domYears = wMonths / 12, domMerged = mergeIntervals(domIv).months / 12;
+  const domYears = [...credit.values()].reduce((sum, value) => sum + value, 0) / 12, domMerged = mergeIntervals(domIv).months / 12;
   const sDomain = clamp(Math.round(100 * domYears / (needDom * 1.2)), 0, 100);
   // seniority: peak level reached + years actually spent at senior level
   const lv = tags.map(t => ({ t, l: roleLevel(t.e.roleTitle) })).sort((a, b) => b.l - a.l || (b.t.e.months || 0) - (a.t.e.months || 0));
@@ -51,21 +56,12 @@ function screenCandidate(c, crit, tags, jd, ctx, checks, text) {
   const sQual = clamp((dg ? (dg.status === 'met' ? 85 : dg.status === 'unclear' ? 55 : 20) : (topLvl >= 4 ? 90 : topLvl === 3 ? 80 : topLvl === 2 ? 60 : 40)) + (topLvl >= 4 ? 8 : 0) + Math.min(5, certs * 2), 0, 100);
   const peakTxt = `${peak.t.e.roleTitle || 'role'} at ${peak.t.e.companyName || 'employer'}`;
   const dims = [
-    { key: 'domain', score: sDomain, evidence: [`${domYears.toFixed(1)} sector-and-recency weighted yrs in the JD's domain (${domMerged.toFixed(1)} raw, JD needs ${needDom})`, ...dated.slice(-2).map(t => `${t.e.roleTitle} at ${t.e.companyName}: ${SECTOR_LABEL[t.org.sector]}`)] },
+    { key: 'domain', score: sDomain, evidence: [`${domYears.toFixed(1)} weighted years in the domain after adjusting for sector, relevance and recency. ${domMerged.toFixed(1)} confirmed years before weighting. Concurrent months count once. Scoring reference: ${needDom} years.`, ...dated.slice(-2).map(t => `${t.e.roleTitle} at ${t.e.companyName}: ${SECTOR_LABEL[t.org.sector]}`)] },
     { key: 'responsibility', score: sResp, evidence: nR ? [`Covers ${covered.length} of ${nR} JD responsibilities`, missed[0] ? `No evidence for: ${missed.slice(0, 2).join('; ')}` : 'All key responsibilities evidenced'] : [] },
-    { key: 'leadership', score: sLead, evidence: [`Peak level: ${peakTxt}`, `${seniorYears.toFixed(1)} yrs at director-level or above (JD needs ${needSen})`] },
+    { key: 'leadership', score: sLead, evidence: [`Peak level: ${peakTxt}`, `${seniorYears.toFixed(1)} yrs at director-level or above (scoring reference: ${needSen})`] },
     { key: 'delivery', score: sDeliv, evidence: [`${quant} quantified scale/outcome statements, ${ach} achievement verbs`, promoted ? 'Clear upward progression' : 'No visible promotion path', avgTen ? `Average tenure ${avgTen.toFixed(1)} yrs` : ''].filter(Boolean) },
     { key: 'qualification', score: sQual, evidence: [dg ? dg.evidence.slice(0, 130) : `Highest degree level ${topLvl}`, certs ? `${certs} professional certification(s)` : ''].filter(Boolean) }
   ].map(d => ({ ...d, coverage: 100, source: 'screen-v3' }));
   const w = getWeights(); let num = 0, den = 0; dims.forEach((d, i) => { if (d.score != null) { num += d.score * w[i]; den += w[i]; } });
   return { dims, fit: den ? Math.round(num / den) : 0, domYears, domMerged, seniorYears, peak: peakTxt, peakLevel: peak.l, covered, missed, matrix: mx.matrix, quant, short, nRoles: dated.length };
-}
-// compare a candidate against the next one with concrete numbers
-function pairText(a, b) {
-  const A = a.screen, B = b.screen; if (!A || !B) return null; const out = [];
-  const L = [['domain-depth', A.domYears - B.domYears, 'weighted yrs'], ['senior-leadership', A.seniorYears - B.seniorYears, 'yrs']];
-  L.forEach(([n, d, u]) => { if (Math.abs(d) >= 1) out.push(`${d > 0 ? 'leads' : 'trails'} on ${n} (${Math.abs(d).toFixed(1)} ${u} ${d > 0 ? 'more' : 'less'})`); });
-  if (A.peakLevel !== B.peakLevel) out.push(A.peakLevel > B.peakLevel ? `held a higher peak role (${A.peak})` : `peak role is lower (${A.peak} vs ${B.peak})`);
-  const cd = A.covered.length - B.covered.length; if (cd) out.push(`${cd > 0 ? 'covers' : 'misses'} ${Math.abs(cd)} more JD responsibilit${Math.abs(cd) > 1 ? 'ies' : 'y'}`);
-  return out.length ? out.join('; ') : null;
 }
