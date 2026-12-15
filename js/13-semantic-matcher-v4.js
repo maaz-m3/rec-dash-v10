@@ -57,6 +57,12 @@ function semanticCoverage(tags, resp, dcrit, idf, cvText) {
 // concept-aware version of the JD term test used by the eligibility classifier
 const _termTestBase = termTest;
 termTest = function (term) {
+  // A shared engineering topic (e.g. software sales) does not demonstrate
+  // architecture experience. Require architecture and a cloud platform together.
+  if (/\bcloud\s+architect/i.test(term)) {
+    return { test: text => /\b(?:cloud|aws|azure|gcp)\b/i.test(text) &&
+      /\barchitect(?:s|ure|ures|ing|ed|ural)?\b/i.test(text) };
+  }
   const base = _termTestBase(term), cs = CONCEPTS.filter(([n, re]) => re.test(term)).map(x => x[1]);
   if (!cs.length) return base;
   return { test: s => cs.some(re => re.test(s)) || (base && base.test(s)) };
