@@ -236,6 +236,58 @@ button:disabled{cursor:not-allowed}
   #searchResults{left:-36px}
   #notifPanel{right:-72px}
 }
+/* Frosted workspace surfaces. Preserve status colors and print contrast. */
+@media screen{
+  body{background:#f5f3f0!important}
+  body::before,body::after{content:"";position:fixed;pointer-events:none;z-index:-1;border-radius:50%;width:80vw;height:88vh}
+  body::before{right:-22vw;top:-30vh;background:radial-gradient(ellipse,#ffbf8e99,transparent 69%)}
+  body::after{bottom:-40vh;left:-15vw;background:radial-gradient(ellipse,#ffca8eaa,transparent 69%)}
+  .app-main,.app-shell{background:transparent}
+  .workspace,.sidebar,.workspace .glass-card,.workspace .kpi-dark,.workspace .insight,.pop{
+    background:linear-gradient(125deg,#ffffffed,#ffffffa8);border:1px solid #ffffffed;
+    box-shadow:inset 0 1px 1px white,inset 0 -1px 2px #caa68313,0 0 0 1px #6830000a,0 10px 26px -15px #4f291a25;
+    -webkit-backdrop-filter:blur(16px) saturate(125%);backdrop-filter:blur(16px) saturate(125%)}
+  .workspace{background:linear-gradient(115deg,#ffffff78,#ffffff33);backdrop-filter:none;-webkit-backdrop-filter:none;min-width:0}
+  .sidebar,.pop{background-color:#ffffffb8}
+  .workspace .glass-card:hover{box-shadow:inset 0 1px 1px white,0 0 0 1px #ce631a1a,0 12px 30px -18px #66301338;border-color:#fff}
+  .workspace :is(.bg-pwc-surface,.bg-pwc-light):not(button):not(.sticky){background-color:#f5f2eeaa}
+  .workspace :is(div,article,section,details).bg-white:not(.sticky):not(.fixed):not(.absolute),
+  .workspace #summaryKpis>div{background:linear-gradient(135deg,#ffffffde,#ffffff8c);border-color:#dbd2c76e;box-shadow:inset 0 1px 0 #fff,0 3px 8px #44230005}
+  .workspace :is(select,textarea,input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=hidden])):not(:disabled){
+    background-color:#ffffffbf;border-color:#6a4c302e;box-shadow:inset 0 1px 3px #5d310509}
+  .workspace :is(select,textarea,input):focus-visible{outline:2px solid #d04a02;outline-offset:2px}
+  .workspace table tbody tr:hover{background-color:#fff1e4}
+  .workspace table thead{background:#f8f5f1}
+  .workspace .insight,#rp-overview .kpi-dark{background:linear-gradient(128deg,#fffefaed,#ffe2ca91);border-color:#fff}
+  #rp-overview .kpi-dark{border-top:2px solid #ff894c}
+  .workspace .glass-card:has(canvas){background:linear-gradient(145deg,#ffffffed 30%,#fff9f4bd);min-width:0}
+  .workspace canvas{max-width:100%}
+  .workspace :is(#assessTabs,[role=tablist]){gap:6px}
+  .workspace [role=tab][aria-selected=true]{box-shadow:inset 0 1px #ffffff69,0 3px 8px #c3501318}
+}
+.intake-banner{isolation:isolate;background:linear-gradient(112deg,#fff3e7,#ffe0c5);border:1px solid #ffceab;box-shadow:inset 0 1px #fff9}
+.intake-banner .eyebrow{color:#ab3906;font-size:10px}
+.workspace .intake-banner h2{font-size:clamp(19px,1.7vw,24px);line-height:1.22;text-wrap:balance;max-width:48ch;color:#30261f}
+.intake-banner p{max-width:85ch;color:#57483e}
+.intake-banner>div{width:79%}
+.ribbons{position:absolute;right:-3%;bottom:-7%;width:46%;height:112%;opacity:.78;mask-image:linear-gradient(90deg,transparent 8%,#000 69%);pointer-events:none}
+@keyframes glass-flow{to{transform:translate3d(-8vw,8vh,0) scale(1.1)}}
+@keyframes ribbon-flow{to{transform:translate3d(2%,3%,0) scaleY(.91)}}
+@media screen and (prefers-reduced-motion:no-preference){
+  body::before,body::after{animation:glass-flow 14s ease-in-out infinite alternate}
+  body::after{animation-direction:alternate-reverse}
+  .ribbons path{transform-origin:bottom right;animation:ribbon-flow 6s ease-in-out infinite alternate}
+  .ribbons path:nth-child(even){animation-delay:-4s}
+  #assessBody>div,#cbaRoot>div,#summaryKpis>div{animation:panel-in .32s ease-out backwards}
+  #summaryKpis>div:nth-child(even){animation-delay:.06s}
+  .workspace table tbody tr{transition:background-color .18s}
+}
+@media(max-width:820px){
+  .intake-banner>div{width:100%}
+  .intake-banner{padding:20px 18px 36px}
+  .ribbons{bottom:-2px;width:90%;height:34px}
+}
+@media print{.ribbons{display:none}}
 </style>
 </head>
 <body class="text-pwc-charcoal font-sans antialiased selection:bg-pwc-orange selection:text-white min-h-screen">
@@ -306,6 +358,19 @@ button:disabled{cursor:not-allowed}
 
 <!-- ===================== 1. INTAKE ===================== -->
 <section id="view-intake" class="space-y-6">
+  <div class="intake-banner rounded-2xl p-6 sm:p-8 relative overflow-hidden">
+    <svg class="ribbons" viewBox="0 0 560 240" preserveAspectRatio="none" aria-hidden="true">
+      <path fill="#ffb600" d="M0 250Q240 230 355 100T600 25V260H0Z"/>
+      <path fill="#ff8941" d="M0 250C290 215 305 35 600 30V260H0Z"/>
+      <path fill="#fd5108" d="M0 250C340 240 345 70 600 45V260H0Z"/>
+      <path fill="#ffb378" d="M0 250Q300 248 425 140T600 100V260H0Z"/>
+    </svg>
+    <div class="relative z-10">
+      <div class="eyebrow mb-2">TalentLens screening engine</div>
+      <h2 class="font-serif text-2xl sm:text-3xl font-bold tracking-tight mb-2">Screen candidates, benchmark competencies and model hiring economics</h2>
+      <p class="text-sm leading-relaxed">Upload the Job Description and candidate CVs (PDF, Word, or scanned image). TalentLens reads each CV, scores it on five evidence-based competency dimensions, explains the ranking, and supports a PKR cost-benefit view for every candidate.</p>
+    </div>
+  </div>
   <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
     <div class="lg:col-span-5 glass-card rounded-2xl p-6 flex flex-col justify-between">
       <div>
@@ -562,6 +627,7 @@ button:disabled{cursor:not-allowed}
   </div>
 </div>
 </div>
+<script src="js/16-chart-theme.js"></script>
 <script src="js/01-core.js"></script>
 <script src="js/02-screening-engine.js"></script>
 <script src="js/03-ai-analysis.js"></script>
