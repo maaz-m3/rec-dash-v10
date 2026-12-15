@@ -38,8 +38,6 @@ body{background:#121212}
 .app-shell{display:flex;gap:16px;padding:16px;min-height:100vh}
 .sidebar{position:sticky;top:16px;align-self:flex-start;height:calc(100vh - 32px);width:252px;flex-shrink:0;background:linear-gradient(180deg,#1f1f1f,#171717);border:1px solid #2c2c2c;border-radius:24px;display:flex;flex-direction:column;padding:20px 14px;z-index:40;box-shadow:0 20px 50px -20px rgba(0,0,0,.6)}
 .sb-brand{display:flex;align-items:center;gap:12px;padding:2px 6px 20px;border-bottom:1px solid #2c2c2c;margin-bottom:18px}
-.sb-logo{background:#fff;border-radius:10px;height:40px;min-width:52px;display:flex;align-items:center;justify-content:center;padding:4px 8px}
-.sb-logo img{max-height:30px;max-width:84px;object-fit:contain}
 .sb-name{font-family:Georgia,serif;font-size:19px;font-weight:700;color:#fff;letter-spacing:-.01em}
 .nav-item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:11px 14px;border-radius:14px;color:#A3A3A3;font-size:14px;font-weight:500;transition:background .2s,color .2s,transform .15s;border-left:3px solid transparent}
 .nav-item:hover{background:#242424;color:#fff}
@@ -100,8 +98,8 @@ body{background:#F1F1F0!important;color:#343434}
 .app-shell{gap:14px;padding:14px}
 .sidebar{background:#FFFFFF;border:1px solid #E7E5E2;box-shadow:0 10px 34px rgba(35,35,35,.07);border-radius:20px}
 .sb-brand{border-bottom-color:#ECEAE7}
-.sb-logo{background:#426B4D;border-radius:9px;height:42px;min-width:82px;padding:0 3px;overflow:hidden}
-.sb-logo img{max-height:40px;max-width:78px;width:78px;height:40px;object-fit:contain}
+.sb-brand svg{width:70px;height:auto;flex:none}
+.sb-brand .sb-name{padding-left:12px;border-left:1px solid #d8d6d2}
 .sb-name{font-family:'Helvetica Neue',Arial,sans-serif;color:#333;font-size:18px;letter-spacing:-.035em}
 .nav-item{color:#666;border-left:3px solid transparent}
 .nav-item:hover{background:#FFF4EC;color:#333;transform:translateX(2px)}
@@ -162,8 +160,10 @@ button.bg-pwc-orange,button[class*="bg-[#FD5108]"]{box-shadow:0 5px 14px rgba(24
 <div id="sideOverlay" class="side-overlay hidden" onclick="toggleSidebar(false)"></div>
 <aside id="sidebar" class="sidebar" aria-label="Primary navigation">
   <div class="sb-brand">
-    <!-- Official logo: supply your authorised file as logo.png next to index.html. It sits on a white chip so dark or light artwork stays legible. -->
-    <div class="sb-logo"><img src="pwc-logo.png" alt="PwC logo" onerror="this.parentNode.style.display='none'"></div>
+    <svg role="img" aria-label="PwC" width="80" height="40" viewBox="50 301 980 478">
+<path fill="#fd5108" d="M521 424l38-61h217l-37 61zM778 361l36-60h216l-36 60z"/>
+<path fill-rule="evenodd" d="M50 506l80-26h19v31q37-29 69-29c48 0 77 44 77 100 0 67-44 105-120 105l-26-1v68l34 7v18H54v-18l29-7V524H50ZM150 526v139c51 5 77-23 77-76 0-54-30-76-77-63ZM304 504l71-19h29v132l82-132h47v155l51-69v-79c21-22 63-12 63 24 0 19-12 35-36 65l-84 107h-56V565l-78 123h-49V526l-40-3ZM846 632v35c-26 16-56 25-88 25-66 0-109-37-109-103 0-67 51-108 119-108 42 0 78 19 78 49 0 36-35 45-69 27v-55c-35 4-54 28-54 72 0 78 54 103 123 58Z"/>
+</svg>
     <span class="sb-name">TalentLens</span>
   </div>
   <nav role="tablist" aria-label="Main navigation" class="flex flex-col gap-1.5 overflow-y-auto no-scrollbar">
@@ -270,20 +270,11 @@ button.bg-pwc-orange,button[class*="bg-[#FD5108]"]{box-shadow:0 5px 14px rgba(24
     <p class="text-xs text-pwc-grey mb-4 max-w-3xl">Built from the job description above using the same code the screening runs, and updated as you edit. Check the gates before running: anything flagged here will affect every candidate.</p>
     <div id="rubricIntakeBody"></div>
   </div>
-  <div class="glass-card rounded-2xl p-6">
-    <div class="flex flex-col md:flex-row md:items-start justify-between gap-4">
-      <div class="max-w-xl"><span class="eyebrow">Eligibility criteria</span><h2 class="font-serif text-lg font-bold">Age identification · informational only</h2>
-        <p class="text-xs text-pwc-grey mt-1 leading-relaxed">Presumed age in 2026 uses 22 plus the years since the earliest completed bachelor’s degree. This estimate does not affect scores, rankings or eligibility.</p></div>
-      <div class="flex flex-wrap items-end gap-3">
-        <label class="flex items-center gap-2 text-sm font-semibold pb-2"><input id="ageCritEnabled" type="checkbox" disabled title="Age is not used for automated screening" onchange="onAgeCritChange()" class="w-4 h-4 accent-[#FD5108]"> Age criteria disabled</label>
-        <div><label for="ageMin" class="block text-[11px] font-bold uppercase text-pwc-grey mb-1">Min age (not applied)</label><input id="ageMin" type="number" min="16" max="75" inputmode="numeric" disabled onchange="onAgeCritChange()" class="w-24 px-3 py-2 rounded-xl border border-pwc-line text-sm font-semibold num"></div>
-        <div><label for="ageMax" class="block text-[11px] font-bold uppercase text-pwc-grey mb-1">Max age (not applied)</label><input id="ageMax" type="number" min="16" max="75" inputmode="numeric" disabled onchange="onAgeCritChange()" class="w-24 px-3 py-2 rounded-xl border border-pwc-line text-sm font-semibold num"></div>
-        <div><label for="gradAge" class="block text-[11px] font-bold uppercase text-pwc-grey mb-1">Assumed graduation age</label><input id="gradAge" type="number" min="18" max="30" value="22" inputmode="numeric" disabled aria-describedby="gradAgeMsg" class="w-28 px-3 py-2 rounded-xl border border-pwc-line text-sm font-semibold num"></div>
-      </div>
-    </div>
-    <p id="ageCritMsg" class="text-xs mt-2 text-pwc-grey" role="status">Not applied. Ages are still extracted for information.</p>
-    <p id="gradAgeMsg" class="text-xs mt-1 text-pwc-grey" role="status">Without a completion year the estimate is unavailable. Explicit CV statements are shown as self-reported and require independent verification.</p>
-  </div>
+  <details class="glass-card rounded-2xl p-5">
+    <summary class="cursor-pointer font-semibold">How age estimates work</summary>
+    <p class="text-sm text-pwc-grey mt-2">Profiles show a CV-stated age separately from the 2026 estimate. The estimate assumes graduation at 22 and adds the years since the earliest completed bachelor’s degree.</p>
+    <p class="text-sm text-pwc-grey mt-2">Without a graduation year, the estimate is unavailable. Age and missing age data do not affect scores, rankings or eligibility.</p>
+  </details>
 </section>
 
 <div id="analysisLoader" class="hidden fixed inset-0 bg-pwc-charcoal/70 z-50 items-center justify-center p-4" role="alertdialog" aria-live="assertive" aria-label="TalentLens is evaluating candidates">
