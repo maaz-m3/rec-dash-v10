@@ -70,11 +70,11 @@ details p,[role=alert]{padding:10px 12px;background:#fff9f4;border-radius:9px;co
 .submit:active{box-shadow:inset 0 2px 4px #a735003d}
 :focus-visible{outline:2px solid #282421;outline-offset:3px}
 @keyframes settle{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
-@keyframes tide{from{transform:translate(0,1%)}to{transform:translate(-1.5%,-2%)}}
+@keyframes tide{from{transform:translate(0,1.8%)}to{transform:translate(-2.5%,-3%)}}
 @media(prefers-reduced-motion:no-preference){
   header{animation:settle .55s ease-out backwards}
   form{animation:settle .56s .09s ease-out backwards}
-  .art g{animation:tide 2.4s ease-in-out 2 alternate}
+  .art g{animation:tide 7s ease-in-out infinite alternate}
   header svg,.word,.word::after,.submit,.submit svg,.box{transition:transform .26s ease,box-shadow .2s,border-color .2s}
   header:hover svg{transform:translateX(-3px)}
   header:hover .word{transform:translateX(3px)}
