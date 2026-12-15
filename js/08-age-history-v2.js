@@ -10,9 +10,9 @@ state.gradAge = 22;
 // ---------- Degree / qualification recognition (case-sensitive for short forms so "be"/"ms" in prose never match) ----------
 const DEG_L4 = /\b(ph\.?\s?d|d\.?\s?phil|doctorate|doctoral)\b/i;
 const DEG_L3_I = /\b(masters?|master's|m\.?\s?sc|m\.?\s?phil|m\.?\s?eng|m\.?\s?tech|mba|emba|m\.?\s?com|llm|post\s?-?graduate\s+diploma|pgd)\b/i;
-const DEG_L3_CS = /\b(MS|MA|MCS|MIT|M\.S\.|M\.A\.)(?![a-z])/;
+const DEG_L3_CS = /\b(M\.?\s?Ed\b|M\.?ED\b|MS|MA|MCS|MIT|M\.S\.|M\.A\.)(?![a-z])/;
 const DEG_L2_I = /\b(bachelors?|bachelor's|b\.?\s?sc|b\.?\s?eng|b\.?\s?tech|b\.?\s?com|bba|llb|undergraduate|mbbs)\b/i;
-const DEG_L2_CS = /\b(BS|BE|BA|BCS|BIT|BSCS|BSSE|BSEE|BSIT|B\.S\.|B\.E\.|B\.A\.)(?![a-z])/;
+const DEG_L2_CS = /\b(B\.?\s?Ed\b|B\.?ED\b|BS|BE|BA|BCS|BIT|BSCS|BSSE|BSEE|BSIT|B\.S\.|B\.E\.|B\.A\.)(?![a-z])/;
 const DEG_L1 = /\b(diploma|associate degree|dae)\b/i;
 const SCHOOL_RE = /\b(matric(ulation)?|intermediate|f\.?\s?sc|hssc|ssc|o[- ]levels?|a[- ]levels?|high school|secondary school)\b/i;
 const PROF_RE = /\b(ACCA|FCCA|CIMA|ACMA|FCMA|CFA|CPA|ICAP|ICMAP|ACA|FCA|CMA|CIA|FRM|chartered accountant|chartered)\b/;
@@ -94,6 +94,18 @@ function extractEducationRecords(text, fallbackList) {
     }); flush(); i = j - 1;
   }
   const norm = s => String(s).toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  // Short CVs may end with a single degree line and no section heading.
+  // Require a leading credential, institution and date. Ignore job requirements.
+  if (!recs.some(r => r.type === 'degree')) {
+    for (const line of raw) {
+      const row = cleanLine(line);
+      if (!/^(?:[BM]\.?\s?Ed|BBA|MBA|LLB|LLM|BS|BA|BSc|BCom|BTech|MSc|BEng|MEng|Ph\.?D|Bachelor(?:'s)?|Master(?:'s)?)\b/i.test(row) ||
+          !INST_RE.test(row) || !/\b(?:19|20)\d{2}\b/.test(row) ||
+          /\b(required|preferred|seeking|mandatory|minimum|applicants?|must|desired)\b/i.test(row)) continue;
+      const record = parseEduRecord(row, 'edu');
+      if (record.type === 'degree') recs.push(record);
+    }
+  }
   (fallbackList || []).forEach(l => { const n = norm(l).split(' ').filter(w => w.length > 2); if (!n.length) return; if (!recs.some(r => { const rn = norm(r.raw); return n.filter(w => rn.includes(w)).length / n.length >= 0.6; })) { const r = parseEduRecord(l, 'edu'); if (r.level > 0 || r.isCert) recs.push(r); } });
   const uniq = []; recs.forEach(r => { if (!uniq.some(u => norm(u.qualification) === norm(r.qualification) && u.endYear === r.endYear)) uniq.push(r); });
   return uniq;
