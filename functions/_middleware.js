@@ -22,11 +22,23 @@ function login(failed = false) {
 <title>Sign in · PwC TalentLens</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#f7f7f8;color:#19191c;font:16px/1.5 "Segoe UI",Arial,sans-serif;min-height:100svh;display:grid;grid-template-rows:auto 1fr auto}
+body{margin:0;background:#f7f7f8;color:#19191c;font:16px/1.5 "Segoe UI",Arial,sans-serif;min-height:100svh;display:grid;grid-template-rows:auto 1fr;isolation:isolate}
 header{display:flex;align-items:center;gap:18px;margin:32px 4%;font-size:26px;font-weight:700;letter-spacing:-1.1px}
 header span{border-left:1px solid #cdcdcf;padding-left:18px;line-height:32px}
-main{display:grid;place-items:center;padding:12px 20px 48px}
-form{background:white;border:1px solid #e3e3e6;border-radius:18px;width:min(100%,500px);padding:48px 50px 40px;box-shadow:0 18px 50px -24px #24222621,0 3px 8px #24222604}
+main{display:grid;place-items:center;padding:20px 20px max(9vh,60px);min-width:0}
+body::before,body::after{content:"";position:fixed;z-index:-1;right:-6vw;bottom:0;width:36vw;height:10vw;background:#fd5108;transform:skewX(-31deg);pointer-events:none}
+body::after{bottom:10.5vw;right:23vw;background:#ffd2bc;width:23vw;height:6vw}
+@media(min-width:900px){body::after{right:-3vw;bottom:10.5vw;width:26vw;height:7vw;background:#ffb600}}
+@media(max-width:650px){body::before{width:48vw}body::after{right:37vw;bottom:0;background:#ffb600;height:5vw}}
+@keyframes arrive{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes reveal{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+@media(prefers-reduced-motion:no-preference){
+ form{animation:arrive .45s ease-out both}
+ body::before,body::after{animation:reveal .65s .1s ease-out both}
+ body::after{animation-delay:.24s}
+ .submit,.submit svg,.box{transition:transform .18s,background-color .18s,box-shadow .18s,border-color .18s}
+}
+form{background:white;border:1px solid #e3e3e6;border-radius:12px;width:min(100%,490px);padding:46px 48px 48px;min-width:0;box-shadow:0 18px 50px -24px #24222621,0 3px 8px #24222604}
 h1{font-size:40px;line-height:1.17;letter-spacing:-1.65px;margin:0 0 10px}
 p{margin:0;color:#62626a}
 .fields{margin:34px 0 18px;display:grid;gap:20px}
@@ -49,10 +61,14 @@ summary::-webkit-details-marker{display:none}
 summary:hover{text-decoration:underline}
 details[open]{width:100%}
 details p,[role=alert]{font-size:14px;padding:12px;background:#fff4ed;margin-top:10px;border-radius:8px;color:#803000}
-.submit{width:100%;height:54px;gap:12px;margin:30px 0;background:#fd570d;color:#17120f;border-radius:9px;font-weight:700}
-.submit:hover{background:#ff702e}
-.note{border-top:1px solid #ececef;padding-top:23px;font-size:13px;display:flex;align-items:center;justify-content:center;gap:7px}
-footer{text-align:center;font-size:12px;color:#69696e;padding:0 20px 24px}
+.submit{width:100%;height:54px;gap:12px;margin:32px 0 0;background:#fd5108;color:#111;border-radius:6px;font-weight:700;box-shadow:0 4px 0 #b93900}
+.submit:hover{background:#ff692b;transform:translateY(-2px);box-shadow:0 6px 0 #b93900,0 12px 18px #9e330018}
+.submit:hover svg{transform:translateX(5px)}
+.submit:active{transform:translateY(3px);box-shadow:0 1px 0 #b93900}
+:focus-visible{outline:3px solid #2d2d2d;outline-offset:4px}
+.box:focus-within input{outline:none}
+
+
 @media(max-width:550px){
 header{margin:24px;font-size:22px;gap:14px}header svg{width:64px}header span{padding-left:14px}
 main{padding:10px 14px 32px}form{padding:32px 22px 26px}h1{font-size:33px}
@@ -69,14 +85,14 @@ main{padding:10px 14px 32px}form{padding:32px 22px 26px}h1{font-size:33px}
 </header>
 <main>
 <form method="post" action="/login">
-<h1>Welcome back</h1>
-<p>Sign in to your recruitment workspace.</p>
+<h1>Sign in</h1>
+
 ${failed ? '<p role="alert">Incorrect username or password. Please try again.</p>' : ''}
 <div class="fields">
 <div><label for="user">Username</label>
 <div class="box">
 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/></svg>
-<input id="user" name="user" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="64" placeholder="Enter your username">
+<input id="user" name="user" autofocus autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="64" placeholder="Enter your username">
 </div></div>
 <div><label for="password">Password</label>
 <div class="box">
@@ -87,14 +103,14 @@ ${failed ? '<p role="alert">Incorrect username or password. Please try again.</p
 </button></div></div>
 </div>
 <div class="options">
-<label><input type="checkbox" name="remember">Stay signed in for 8 hours</label>
+<label><input type="checkbox" name="remember">Remember me for 8 hours</label>
 <details><summary>Forgot password?</summary><p>Contact your TalentLens administrator for a new password. Your old password will stop working after the reset.</p></details>
 </div>
 <button class="submit">Sign in <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
-<p class="note"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 2l9 4v6q-1 6-9 10-8-4-9-10V6zM8 12l3 3 5-6"/></svg>Authorized users only</p>
+
 </form>
 </main>
-<footer>PwC TalentLens &nbsp;·&nbsp; Recruitment</footer>
+
 <script nonce="${nonce}">
 // Invitation links carry only a username in the browser fragment.
 const invited = new URLSearchParams(location.hash.slice(1)).get('user');
