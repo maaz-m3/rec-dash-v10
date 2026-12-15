@@ -22,68 +22,104 @@ function login(failed = false) {
 <title>Sign in · PwC TalentLens</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#f7f7f8;color:#19191c;font:16px/1.5 "Segoe UI",Arial,sans-serif;min-height:100svh;display:grid;grid-template-rows:auto 1fr;isolation:isolate}
-header{display:flex;align-items:center;gap:18px;margin:32px 4%;font-size:26px;font-weight:700;letter-spacing:-1.1px}
-header span{border-left:1px solid #cdcdcf;padding-left:18px;line-height:32px}
-main{display:grid;place-items:center;padding:20px 20px max(9vh,60px);min-width:0}
-body::before,body::after{content:"";position:fixed;z-index:-1;right:-6vw;bottom:0;width:36vw;height:10vw;background:#fd5108;transform:skewX(-31deg);pointer-events:none}
-body::after{bottom:10.5vw;right:23vw;background:#ffd2bc;width:23vw;height:6vw}
-@media(min-width:900px){body::after{right:-3vw;bottom:10.5vw;width:26vw;height:7vw;background:#ffb600}}
-@media(max-width:650px){body::before{width:48vw}body::after{right:37vw;bottom:0;background:#ffb600;height:5vw}}
-@keyframes arrive{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-@keyframes reveal{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
-@media(prefers-reduced-motion:no-preference){
- form{animation:arrive .45s ease-out both}
- body::before,body::after{animation:reveal .65s .1s ease-out both}
- body::after{animation-delay:.24s}
- .submit,.submit svg,.box{transition:transform .18s,background-color .18s,box-shadow .18s,border-color .18s}
+body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;
+  color:#22201f;background:radial-gradient(ellipse at 76% 50%,#ffe3cf,transparent 48%),linear-gradient(120deg,#faf9f7,#fff8f0 62%,#ffd6b9);
+  font:14px/1.45 "Segoe UI",Arial,sans-serif;isolation:isolate}
+.art{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(350px,386px);align-items:center;
+  width:min(90%,1080px);padding:48px 0;gap:clamp(42px,8vw,128px)}
+header{display:flex;align-items:center;justify-content:center;gap:.44em;
+  font-size:clamp(34px,4.15vw,60px);line-height:1.1;white-space:nowrap}
+header svg{width:2.34em;height:auto;flex:none}
+.word{position:relative;padding-left:.44em;border-left:1px solid #29231e42;font-weight:700;letter-spacing:-.059em}
+.word b{font-weight:400;letter-spacing:-.062em;color:#bc3900}
+.word::after{content:"";position:absolute;left:.5em;right:0;bottom:-.14em;height:3px;
+  background:linear-gradient(90deg,#ffb600,#fd5108);transform:scaleX(0);transform-origin:left}
+form{position:relative;min-width:0;padding:32px 32px 34px;border-radius:26px;
+  border:1px solid #ffffffd9;background:linear-gradient(135deg,#ffffffed,#fffaf4db);
+  box-shadow:inset 1px 1px 2px #fff,inset -1px -1px 2px #ffffffad,0 26px 70px -26px #873c1940,0 5px 12px #86350a09}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  form{background:linear-gradient(130deg,#ffffffb8,#fffaf480 56%,#ffffffa8);
+    -webkit-backdrop-filter:blur(26px) saturate(120%);backdrop-filter:blur(26px) saturate(120%)}
 }
-form{background:white;border:1px solid #e3e3e6;border-radius:12px;width:min(100%,490px);padding:46px 48px 48px;min-width:0;box-shadow:0 18px 50px -24px #24222621,0 3px 8px #24222604}
-h1{font-size:40px;line-height:1.17;letter-spacing:-1.65px;margin:0 0 10px}
-p{margin:0;color:#62626a}
-.fields{margin:34px 0 18px;display:grid;gap:20px}
-label,summary{font-size:14px;font-weight:600}
-.box{display:flex;align-items:center;border:1px solid #ceced3;border-radius:9px;margin-top:7px;padding-left:15px;color:#777780}
-.box:focus-within{border-color:#d94700;box-shadow:0 0 0 3px #fd510820}
-input,button{font:inherit;color:inherit}
-input:not([type=checkbox]){border:0;outline:none;background:transparent;color:#19191c;height:52px;flex:1;min-width:0;padding:0 12px;border-radius:9px}
-input::placeholder{color:#797981;font-size:15px}
-button,summary{cursor:pointer}
+h1{font-size:25px;font-weight:650;line-height:1.25;letter-spacing:-.04em;margin:0}
+.fields{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin:22px 0 16px}
+label{font-size:13px;font-weight:600}
+.box{display:flex;align-items:center;gap:9px;padding-left:13px;margin-top:6px;height:45px;
+  border:1px solid #57362130;border-radius:10px;background:#ffffffba;color:#66615e}
+.box:focus-within{background:#fffffff5;border-color:#d04a02;box-shadow:0 0 0 3px #fd51081a;color:#ae3500}
+.box svg{width:17px;height:17px;flex:none}
+input,button{color:inherit;font:inherit}
+input:not([type=checkbox]){min-width:0;flex:1;height:100%;background:none;padding:0 8px 0 0;color:#211e1d;outline:none;border:none;border-radius:9px}
+input::placeholder{color:#726c69}
+button,summary,.options label,input[type=checkbox]{cursor:pointer}
 button{border:0;display:flex;align-items:center;justify-content:center}
-#show{background:none;width:48px;height:48px}
-#show:hover{color:#19191c}
-#show[aria-pressed=true] svg{opacity:.55}
-.options{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.options label{display:flex;align-items:center;font-weight:400;gap:8px;cursor:pointer}
-input[type=checkbox]{width:16px;height:16px;accent-color:#202023;margin:0}
-summary{color:#b63800;list-style:none}
+#show{width:42px;height:42px;background:none;border-radius:9px}
+#show:hover,#show[aria-pressed=true]{color:#ac3500;background:#ffefe3}
+.options{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:12px}
+.options label{display:flex;align-items:center;gap:7px;font-size:inherit;font-weight:400}
+input[type=checkbox]{margin:0;width:15px;height:15px;accent-color:#252322}
+summary{list-style:none;color:#902c00;font-weight:600}
 summary::-webkit-details-marker{display:none}
 summary:hover{text-decoration:underline}
 details[open]{width:100%}
-details p,[role=alert]{font-size:14px;padding:12px;background:#fff4ed;margin-top:10px;border-radius:8px;color:#803000}
-.submit{width:100%;height:54px;gap:12px;margin:32px 0 0;background:#fd5108;color:#111;border-radius:6px;font-weight:700;box-shadow:0 4px 0 #b93900}
-.submit:hover{background:#ff692b;transform:translateY(-2px);box-shadow:0 6px 0 #b93900,0 12px 18px #9e330018}
-.submit:hover svg{transform:translateX(5px)}
-.submit:active{transform:translateY(3px);box-shadow:0 1px 0 #b93900}
-:focus-visible{outline:3px solid #2d2d2d;outline-offset:4px}
-.box:focus-within input{outline:none}
-
-
-@media(max-width:550px){
-header{margin:24px;font-size:22px;gap:14px}header svg{width:64px}header span{padding-left:14px}
-main{padding:10px 14px 32px}form{padding:32px 22px 26px}h1{font-size:33px}
-.options label,summary{font-size:13px}.fields{margin-top:26px}
+details p,[role=alert]{padding:10px 12px;background:#fff9f4;border-radius:9px;color:#782900;margin:10px 0 0;font-size:13px}
+.submit{width:100%;height:45px;gap:10px;margin-top:22px;border-radius:10px;font-weight:650;
+  background:linear-gradient(#ff702c,#fd5108);color:#19120e;box-shadow:inset 0 1px 0 #ffffff55,0 2px 0 #bd3900,0 7px 16px #d54b0021}
+.submit:hover{background:#ff702c;box-shadow:0 3px 0 #bd3900,0 9px 20px #d54b0030}
+.submit:active{box-shadow:inset 0 2px 4px #a735003d}
+:focus-visible{outline:2px solid #282421;outline-offset:3px}
+@keyframes settle{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes tide{from{transform:translate(0,1%)}to{transform:translate(-1.5%,-2%)}}
+@media(prefers-reduced-motion:no-preference){
+  header{animation:settle .55s ease-out backwards}
+  form{animation:settle .56s .09s ease-out backwards}
+  .art g{animation:tide 2.4s ease-in-out 2 alternate}
+  header svg,.word,.word::after,.submit,.submit svg,.box{transition:transform .26s ease,box-shadow .2s,border-color .2s}
+  header:hover svg{transform:translateX(-3px)}
+  header:hover .word{transform:translateX(3px)}
+  header:hover .word::after{transform:scaleX(1)}
+  .submit:hover{transform:translateY(-1px)}
+  .submit:hover svg{transform:translateX(4px)}
+  .submit:active{transform:translateY(2px)}
+}
+@media(max-width:820px){
+  main{grid-template-columns:minmax(0,386px);justify-content:center;gap:38px;padding:36px 0;width:calc(100% - 32px)}
+  header{font-size:clamp(27px,8.6vw,39px)}
+  form{padding:28px clamp(20px,6vw,32px) 30px;border-radius:22px}
+  input:not([type=checkbox]){font-size:16px}
+  input::placeholder{font-size:14px}
 }
 </style>
 </head>
 <body>
+<svg class="art" aria-hidden="true" viewBox="0 0 1440 900" preserveAspectRatio="none">
+<defs>
+  <linearGradient id="amber" x1="0" y1="1" x2="1" y2="0">
+    <stop stop-color="#ffbc66" stop-opacity=".18"/><stop offset=".56" stop-color="#ffba64"/>
+    <stop offset=".85" stop-color="#ff6817"/><stop offset="1" stop-color="#ffd5b0"/>
+  </linearGradient>
+  <linearGradient id="flame" x1="0" y1=".3" x2=".62" y2="1">
+    <stop stop-color="#fff6e6"/><stop offset=".42" stop-color="#ff8f42"/><stop offset=".72" stop-color="#fd5108"/><stop offset="1" stop-color="#cf3500"/>
+  </linearGradient>
+  <linearGradient id="light" x1="0" y1="0" x2=".35" y2="1">
+    <stop stop-color="white" stop-opacity=".87"/><stop offset="1" stop-color="#ffb600" stop-opacity=".05"/>
+  </linearGradient>
+</defs>
+<g>
+  <path d="M-60 780 C360 540 690 1090 1110 520 S1450 180 1550 90 V980 H-60Z" fill="url(#amber)"/>
+  <path d="M-60 740 C340 515 740 1130 1210 470 Q1400 210 1550 230 V980 H-60Z" fill="url(#light)" stroke="white" stroke-opacity=".75"/>
+  <path d="M-60 860 C320 515 800 1150 1230 540 Q1420 285 1550 310 V980 H-60Z" fill="url(#flame)"/>
+  <path d="M-60 905 C400 600 760 1160 1270 605 Q1430 425 1550 420 V980 H-60Z" fill="url(#light)" opacity=".52"/>
+</g>
+</svg>
+<main>
 <header>
 <svg role="img" aria-label="PwC" width="80" height="40" viewBox="50 301 980 478">
 <path fill="#fd5108" d="M521 424l38-61h217l-37 61zM778 361l36-60h216l-36 60z"/>
 <path fill-rule="evenodd" d="M50 506l80-26h19v31q37-29 69-29c48 0 77 44 77 100 0 67-44 105-120 105l-26-1v68l34 7v18H54v-18l29-7V524H50ZM150 526v139c51 5 77-23 77-76 0-54-30-76-77-63ZM304 504l71-19h29v132l82-132h47v155l51-69v-79c21-22 63-12 63 24 0 19-12 35-36 65l-84 107h-56V565l-78 123h-49V526l-40-3ZM846 632v35c-26 16-56 25-88 25-66 0-109-37-109-103 0-67 51-108 119-108 42 0 78 19 78 49 0 36-35 45-69 27v-55c-35 4-54 28-54 72 0 78 54 103 123 58Z"/>
-</svg><span>TalentLens</span>
+</svg><span class="word">Talent<b>Lens</b></span>
 </header>
-<main>
 <form method="post" action="/login">
 <h1>Sign in</h1>
 
@@ -92,7 +128,7 @@ ${failed ? '<p role="alert">Incorrect username or password. Please try again.</p
 <div><label for="user">Username</label>
 <div class="box">
 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/></svg>
-<input id="user" name="user" autofocus autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="64" placeholder="Enter your username">
+<input id="user" name="user" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="64" placeholder="Enter your username">
 </div></div>
 <div><label for="password">Password</label>
 <div class="box">
@@ -103,7 +139,7 @@ ${failed ? '<p role="alert">Incorrect username or password. Please try again.</p
 </button></div></div>
 </div>
 <div class="options">
-<label><input type="checkbox" name="remember">Remember me for 8 hours</label>
+<label><input type="checkbox" name="remember">Remember for 8 hours</label>
 <details><summary>Forgot password?</summary><p>Contact your TalentLens administrator for a new password. Your old password will stop working after the reset.</p></details>
 </div>
 <button class="submit">Sign in <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
