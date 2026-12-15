@@ -1,3 +1,4 @@
+const policy = "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
 const bytes = s => new TextEncoder().encode(s);
 const cookie = '__Host-talentlens';
 const lifetime = 8 * 3600;
@@ -6,35 +7,111 @@ function reply(body, status, headers = {}) {
   return new Response(body, { status, headers: {
     'Cache-Control': 'private, no-store',
     'Content-Type': 'text/html; charset=utf-8',
-    'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+    'Content-Security-Policy': policy,
     ...headers
   } });
 }
 
 function login(failed = false) {
-  return reply(`<!doctype html><html lang="en"><meta charset="utf-8">
+  const nonce = crypto.randomUUID();
+  return reply(`<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sign in · TalentLens</title>
+<title>Sign in · PwC TalentLens</title>
 <style>
-*{box-sizing:border-box}body{margin:0;display:grid;place-items:center;min-height:100svh;background:#f5f4f1;color:#202c24;font:16px system-ui}
-form{width:min(92vw,400px);background:white;padding:clamp(24px,6vw,42px);border-radius:22px;box-shadow:0 12px 50px #23392812}
-b{color:#426b4d}h1{margin:32px 0 6px}p{margin:0;color:#626a64;font-size:14px}
-label{display:block;margin-top:22px;font-weight:600;font-size:14px}
-input,button{width:100%;font:inherit;padding:13px;border:1px solid #ccd4ce;border-radius:9px;margin-top:7px}
-button{background:#31583e;color:white;font-weight:bold;cursor:pointer;margin-top:24px}
-button:hover{background:#23452e}[role=alert]{color:#ab311b;margin-top:16px}
+*{box-sizing:border-box}
+body{margin:0;background:#f7f7f8;color:#19191c;font:16px/1.5 "Segoe UI",Arial,sans-serif;min-height:100svh;display:grid;grid-template-rows:auto 1fr auto}
+header{display:flex;align-items:center;gap:18px;margin:32px 4%;font-size:26px;font-weight:700;letter-spacing:-1.1px}
+header span{border-left:1px solid #cdcdcf;padding-left:18px;line-height:32px}
+main{display:grid;place-items:center;padding:12px 20px 48px}
+form{background:white;border:1px solid #e3e3e6;border-radius:18px;width:min(100%,500px);padding:48px 50px 40px;box-shadow:0 18px 50px -24px #24222621,0 3px 8px #24222604}
+h1{font-size:40px;line-height:1.17;letter-spacing:-1.65px;margin:0 0 10px}
+p{margin:0;color:#62626a}
+.fields{margin:34px 0 18px;display:grid;gap:20px}
+label,summary{font-size:14px;font-weight:600}
+.box{display:flex;align-items:center;border:1px solid #ceced3;border-radius:9px;margin-top:7px;padding-left:15px;color:#777780}
+.box:focus-within{border-color:#d94700;box-shadow:0 0 0 3px #fd510820}
+input,button{font:inherit;color:inherit}
+input:not([type=checkbox]){border:0;outline:none;background:transparent;color:#19191c;height:52px;flex:1;min-width:0;padding:0 12px;border-radius:9px}
+input::placeholder{color:#797981;font-size:15px}
+button,summary{cursor:pointer}
+button{border:0;display:flex;align-items:center;justify-content:center}
+#show{background:none;width:48px;height:48px}
+#show:hover{color:#19191c}
+#show[aria-pressed=true] svg{opacity:.55}
+.options{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.options label{display:flex;align-items:center;font-weight:400;gap:8px;cursor:pointer}
+input[type=checkbox]{width:16px;height:16px;accent-color:#202023;margin:0}
+summary{color:#b63800;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:hover{text-decoration:underline}
+details[open]{width:100%}
+details p,[role=alert]{font-size:14px;padding:12px;background:#fff4ed;margin-top:10px;border-radius:8px;color:#803000}
+.submit{width:100%;height:54px;gap:12px;margin:30px 0;background:#fd570d;color:#17120f;border-radius:9px;font-weight:700}
+.submit:hover{background:#ff702e}
+.note{border-top:1px solid #ececef;padding-top:23px;font-size:13px;display:flex;align-items:center;justify-content:center;gap:7px}
+footer{text-align:center;font-size:12px;color:#69696e;padding:0 20px 24px}
+@media(max-width:550px){
+header{margin:24px;font-size:22px;gap:14px}header svg{width:64px}header span{padding-left:14px}
+main{padding:10px 14px 32px}form{padding:32px 22px 26px}h1{font-size:33px}
+.options label,summary{font-size:13px}.fields{margin-top:26px}
+}
 </style>
-<form method="post" action="/login"><b>TalentLens</b><h1>Sign in</h1>
-<p>Recruiter workspace · Invited users only</p>
-${failed ? '<p role="alert">Incorrect username or password.</p>' : ''}
-<label>Username<input name="user" autocomplete="username" required maxlength="64"></label>
-<label>Password<input type="password" name="password" autocomplete="current-password" required></label>
-<button>Sign in</button></form></html>`, failed ? 401 : 200);
+</head>
+<body>
+<header>
+<svg role="img" aria-label="PwC" width="80" height="40" viewBox="50 301 980 478">
+<path fill="#fd5108" d="M521 424l38-61h217l-37 61zM778 361l36-60h216l-36 60z"/>
+<path fill-rule="evenodd" d="M50 506l80-26h19v31q37-29 69-29c48 0 77 44 77 100 0 67-44 105-120 105l-26-1v68l34 7v18H54v-18l29-7V524H50ZM150 526v139c51 5 77-23 77-76 0-54-30-76-77-63ZM304 504l71-19h29v132l82-132h47v155l51-69v-79c21-22 63-12 63 24 0 19-12 35-36 65l-84 107h-56V565l-78 123h-49V526l-40-3ZM846 632v35c-26 16-56 25-88 25-66 0-109-37-109-103 0-67 51-108 119-108 42 0 78 19 78 49 0 36-35 45-69 27v-55c-35 4-54 28-54 72 0 78 54 103 123 58Z"/>
+</svg><span>TalentLens</span>
+</header>
+<main>
+<form method="post" action="/login">
+<h1>Welcome back</h1>
+<p>Sign in to your recruitment workspace.</p>
+${failed ? '<p role="alert">Incorrect username or password. Please try again.</p>' : ''}
+<div class="fields">
+<div><label for="user">Username</label>
+<div class="box">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/></svg>
+<input id="user" name="user" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="64" placeholder="Enter your username">
+</div></div>
+<div><label for="password">Password</label>
+<div class="box">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v4"/></svg>
+<input id="password" type="password" name="password" autocomplete="current-password" required placeholder="Enter your password">
+<button id="show" type="button" aria-label="Show password" aria-pressed="false">
+<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 12Q12 -4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+</button></div></div>
+</div>
+<div class="options">
+<label><input type="checkbox" name="remember">Stay signed in for 8 hours</label>
+<details><summary>Forgot password?</summary><p>Contact your TalentLens administrator for a new password. Your old password will stop working after the reset.</p></details>
+</div>
+<button class="submit">Sign in <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+<p class="note"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 2l9 4v6q-1 6-9 10-8-4-9-10V6zM8 12l3 3 5-6"/></svg>Authorized users only</p>
+</form>
+</main>
+<footer>PwC TalentLens &nbsp;·&nbsp; Recruitment</footer>
+<script nonce="${nonce}">
+const toggle = document.getElementById('show');
+const password = document.getElementById('password');
+toggle.onclick = () => {
+  const show = password.type === 'password';
+  password.type = show ? 'text' : 'password';
+  toggle.setAttribute('aria-pressed', String(show));
+};
+</script>
+</body></html>`, failed ? 401 : 200, {
+    'Content-Security-Policy': `${policy}; script-src 'nonce-${nonce}'`
+  });
 }
 
-function redirect(location, token = '') {
+function redirect(location, token = '', remember = false) {
   return reply(null, 303, { Location: location,
-    'Set-Cookie': `${cookie}=${token}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=${token ? lifetime : 0}` });
+    'Set-Cookie': `${cookie}=${token}; Path=/; Secure; HttpOnly; SameSite=Lax${token && !remember ? '' : '; Max-Age=' + (token ? lifetime : 0)}` });
 }
 
 export async function onRequest({ request, env, next }) {
@@ -68,7 +145,7 @@ export async function onRequest({ request, env, next }) {
     if (digest.reduce((diff, b, i) => diff | (b ^ parseInt(expected[i],16)), 0)) return login(true);
     const expiry = String(now + lifetime);
     const mac = await crypto.subtle.sign('HMAC', key, payload(name, expiry));
-    return redirect('/', [name, expiry, btoa(String.fromCharCode(...new Uint8Array(mac)))].join(':'));
+    return redirect('/', [name, expiry, btoa(String.fromCharCode(...new Uint8Array(mac)))].join(':'), form.has('remember'));
   }
 
   const match = request.headers.get('Cookie')?.match(/(?:^|;\s*)__Host-talentlens=([\w.-]{1,64}):(\d{10}):([A-Za-z0-9+/]{43}=)(?:;|$)/);
