@@ -41,6 +41,12 @@ for(const set of fs.readdirSync(dir)){
    assert.equal(tied.candidates[0].id,'twin');
    assert.match(twin.ranking.compare[0],/upload order/);
  }
+ for (const candidate of result.candidates) {
+   const matrix = candidate.screen?.matrix || [];
+   if (matrix.some(row => row.status === 'partial')) {
+     assert(candidate.ranking.reasons[0].includes('of ' + matrix.length + ' responsibilities covered'));
+   }
+ }
  const labels=parseCSV(read(path+'/labels.csv'));
  let pairs=0,correct=0;
  const tiers={shortlist:2,maybe:1,reject:0};
@@ -70,3 +76,13 @@ assert.equal(ctx.parseParagraphRoles('Since 2017, the company has hired a Manage
 const edu=ctx.extractEducationRecords('Education\nBBA 2016\nAwards\nBest Graduate 2018',[]);
 assert.equal(edu[0].endYear,2016);
 console.log('Overlap, order, prose and education checks passed');
+
+assert.equal(ctx.degreeLevel('M.Ed, University of Sindh'), 3);
+assert.equal(ctx.degreeLevel('B.Ed, University of Sindh'), 2);
+assert.equal(ctx.extractEducationRecords('BBA, Lahore School of Economics, 2025',[])[0].endYear, 2025);
+assert.equal(ctx.extractEducationRecords('BBA required from a university by 2026',[]).length, 0);
+const cloud = ctx.termTest('enterprise cloud architecture');
+assert.equal(cloud.test('Enterprise software sales and account management'),false);
+assert.equal(cloud.test('Lead Cloud Architect'),true);
+assert.equal(cloud.test('AWS Solutions Architect'),true);
+console.log('Education, partial evidence and cloud requirements passed');
