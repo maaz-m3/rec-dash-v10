@@ -339,9 +339,10 @@ function rankAndSummarise(result, cvs = []) {
       'Compared with #' + other.rank + ' ' + other.name + ' — ' + explain(c, other));
     const s = c.screen;
     if (!s) return;
-    const total = s.covered.length + s.missed.length;
+    const total = s.matrix.length;
+    const partial = s.matrix.filter(row => row.status === 'partial').length;
     c.ranking.reasons.unshift(s.domYears.toFixed(1) + ' weighted domain years. ' +
-      (total ? s.covered.length + ' of ' + total + ' responsibilities supported by evidence.' : 'No responsibilities extracted for comparison.'));
+      (total ? s.covered.length + ' of ' + total + ' responsibilities covered, ' + partial + ' partially matched and ' + s.missed.length + ' without evidence.' : 'No responsibilities extracted for comparison.'));
   });
   if (!L.length) { result.executiveSummary = 'No candidates to rank.'; return; }
   const n = result.candidates.length, ok = result.candidates.filter(c => c.mandatoryChecks.every(m => m.status === 'met')).length, bad = result.candidates.filter(c => c.mandatoryChecks.some(m => m.status === 'not_met')).length, top = result.candidates[0];
