@@ -81,7 +81,7 @@ function parseEduRecord(S, kind) {
 function extractEducationRecords(text, fallbackList) {
   const raw = String(text || '').split('\n').map(s => s.trim()).filter(Boolean), recs = [];
   const kindOf = l => { const h = headNorm(l); if (l.length >= 55) return null; if (EDU_HEAD.test(h)) return 'edu'; if (CERT_HEAD.test(h)) return 'cert'; if (MEM_HEAD.test(h)) return 'member'; return null; };
-  const isBoundary = l => { const h = headNorm(l); return l.length < 50 && !l.includes('|') && (EXP_HEAD_RE.test(h) || END_HEAD_RE.test(h) || kindOf(l)) || (/^[A-Z][A-Z &/]{3,40}$/.test(l) && degreeLevel(l) === 0 && !INST_RE.test(l) && !PROF_RE.test(l)); };
+  const isBoundary = l => { const h = headNorm(l); if (/^(?:awards?|honou?rs?|achievements?|publications?|projects?)(?: and (?:awards|honou?rs|achievements))?$/.test(h)) return true; return l.length < 50 && !l.includes('|') && (EXP_HEAD_RE.test(h) || END_HEAD_RE.test(h) || kindOf(l)) || (/^[A-Z][A-Z &/]{3,40}$/.test(l) && degreeLevel(l) === 0 && !INST_RE.test(l) && !PROF_RE.test(l)); };
   for (let i = 0; i < raw.length; i++) {
     const kind = kindOf(raw[i]); if (!kind) continue;
     const sec = []; let j = i + 1; while (j < raw.length && !(isBoundary(raw[j]) && !(kindOf(raw[j]) === null && degreeLevel(raw[j]) > 0))) { sec.push(cleanLine(raw[j])); j++; }
@@ -132,12 +132,16 @@ function parseTableRoles(text) {
 function parseParagraphRoles(text) {
   const out = [], units = String(text).split(/(?<=[.!?])\s+(?=[A-Z])|\n/).map(s => s.trim()).filter(s => s.length > 25);
   units.forEach(s => {
-    const m = P_RANGE.exec(s); if (!m) return;
-    const tenure = (m[1] + ' – ' + m[2]).replace(/\bpresent\b/i, 'Present').replace(/\bcurrent\b|\bnow\b|\bdate\b/i, 'Present');
+    // A continuing appointment in prose may have only a start date.
+    // Require explicit "since" and a named role, never infer this from "from".
+    const m = P_RANGE.exec(s) || new RegExp('^since\\s+(' + P_DATE + ')\\b', 'i').exec(s);
+    if (!m) return;
+    const tenure = (m[1] + ' – ' + (m[2] || 'Present')).replace(/\bpresent\b/i, 'Present').replace(/\bcurrent\b|\bnow\b|\bdate\b/i, 'Present');
     const asM = s.match(new RegExp('\\b(?:as|role of|position of)\\s+(?:an?\\s+|the\\s+)?' + TITLE_PHRASE.source)), tm = asM ? { 1: asM[1], index: asM.index } : (s.match(TITLE_PHRASE) ? { 1: s.match(TITLE_PHRASE)[1], index: s.match(TITLE_PHRASE).index } : null);
     if (!tm) return;
-    const after = s.slice(tm.index + tm[1].length), cm = after.match(COMPANY_PHRASE) || s.match(COMPANY_PHRASE);
+    const after = s.slice(s.indexOf(tm[1], tm.index) + tm[1].length), cm = after.match(COMPANY_PHRASE) || s.match(COMPANY_PHRASE);
     let company = cm ? cm[1].replace(/[\s,;.]+$/, '') : ''; if (company && tm[1].includes(company)) company = '';
+    if (!m[2] && (!company || !/\b(?:has been|have been|serves as|working as|works as|is the|as a|as an)\b/i.test(s))) return;
     const tail = cm ? after.slice((after.indexOf(cm[0]) >= 0 ? after.indexOf(cm[0]) : 0) + cm[0].length) : '';
     const resp = tail.replace(/^[\s,;:.]*(?:where|during which|in which|and)?\s*(?:I\s+)?/i, '').replace(/[\s.]+$/, '');
     out.push({ roleTitle: tm[1].trim(), companyName: company, tenure, keySummary: resp.length > 12 ? resp.slice(0, 200) : '', source: 'paragraph' });
