@@ -29,14 +29,17 @@ function expMiniTable(c) {
   if (!emp.entries.length) return '<p class="text-xs text-pwc-grey mt-2">Unable to extract employment history from this CV.</p>';
   return `<div class="overflow-x-auto rounded-xl border border-pwc-line mt-2"><table class="min-w-full text-left text-[11px]"><thead class="bg-pwc-light"><tr><th class="py-1.5 px-2">Employer</th><th class="py-1.5 px-2">Job Title</th><th class="py-1.5 px-2">Start</th><th class="py-1.5 px-2">End</th><th class="py-1.5 px-2">Duration</th></tr></thead><tbody class="divide-y divide-pwc-line bg-white">${emp.entries.map(e => { const [s, en] = tenureParts(e.tenure); return `<tr><td class="py-1.5 px-2 font-semibold">${sCell(e.companyName)}</td><td class="py-1.5 px-2">${sCell(e.roleTitle)}</td><td class="py-1.5 px-2 whitespace-nowrap">${s === 'Not Available' ? NP : esc(s)}</td><td class="py-1.5 px-2 whitespace-nowrap">${en === 'Not Available' ? NP : esc(en)}</td><td class="py-1.5 px-2 whitespace-nowrap">${e.months == null ? NP : esc(fmtDur(e.months, e.estimated)) + (e.estimated ? ' (est.)' : '')}</td></tr>`; }).join('')}</tbody></table></div><p class="text-[11px] text-pwc-grey mt-1">Total <strong>${esc(yrsTxt(emp.totalMonths, emp.totalEstimated))}</strong> · relevant <strong>${esc(yrsTxt(emp.relevantMonths, emp.totalEstimated))}</strong>${emp.overlaps ? ' · overlapping roles counted once' : ''}</p>`;
 }
+function missingGraduationReason(c) {
+  return esc(c.extra?.ageSrc?.reason || 'No completed bachelor’s graduation year was identified.');
+}
 function ageTableHtml(c) {
-  const a = getExtra(c).age, ck = ageCheck(a, state.ageCrit), est = a.status === 'estimated';
+  const a = getExtra(c).age, est = a.status === 'estimated';
   const rows = [['Presumed age in 2026', a.presumed
     ? `<strong>${a.presumed.age} years (estimate)</strong> · 22 + (2026 − ${a.presumed.year})`
-    : 'Unavailable · completed bachelor’s year required'], ['CV age', a.age != null ? `<strong class="text-base">${a.age}</strong>` : '<strong>Age Not Available</strong>'], ['Age Type', esc(a.type || 'Not Available')], ['Basis', a.basis ? esc(a.basis) : NP]];
+    : 'Unavailable · ' + missingGraduationReason(c)], ['CV age', a.age != null ? `<strong class="text-base">${a.age}</strong>` : '<strong>Age Not Available</strong>'], ['Age Type', esc(a.type || 'Not Available')], ['Basis', a.basis ? esc(a.basis) : NP]];
   if (a.status !== 'unavailable') rows.push(['Source', sCell(a.source)]);
   if (est) rows.push(['Graduation Year', sCell(a.gradYear)], ['Assumed Graduation Age', sCell(a.assumedGradAge)], ['Estimated Birth Year', sCell(a.birthYear)]);
-  rows.push(['Confidence', a.confidence ? esc(a.confidence) : NP], ['Verification Status', `<strong class="${est ? 'text-amber-800' : a.status === 'stated' ? 'text-emerald-800' : ''}">${esc(a.verification)}</strong>`], ['Age criterion result', esc(ck.label)]);
+  rows.push(['Confidence', a.confidence ? esc(a.confidence) : NP], ['Verification Status', `<strong class="${est ? 'text-amber-800' : a.status === 'stated' ? 'text-emerald-800' : ''}">${esc(a.verification)}</strong>`]);
   return `<table class="min-w-full text-xs"><tbody class="divide-y divide-pwc-line">${rows.map(([k, v]) => `<tr><th scope="row" class="py-2 pr-4 text-left font-semibold text-pwc-grey w-48 align-top">${k}</th><td class="py-2">${v}</td></tr>`).join('')}</tbody></table>${a.assumptions.length ? `<ul class="list-disc list-inside mt-2 text-xs text-pwc-slate space-y-0.5">${a.assumptions.map(k => `<li>${esc(k)}</li>`).join('')}</ul>` : ''}${est ? '<p class="mt-2 text-[11px] text-amber-800 font-semibold">This is an estimate, not a verified personal fact. It is never used to reject a candidate automatically.</p>' : ''}`;
 }
 function assessOverview(c) {
@@ -52,7 +55,7 @@ function assessOverview(c) {
       <div class="mt-4 flex flex-wrap gap-1.5">${getBadge(c.qualificationStatus)}${eligBadge(c)}</div></div>
     <div class="xl:col-span-3 glass-card p-6 flex flex-col items-center text-center">${ringSvg(c.overallFitScore)}<p class="text-xs font-bold mt-2">${esc(c.qualificationStatus)}</p><p class="text-[11px] text-pwc-grey mt-1">Mandatory criteria: <strong>${esc(mandatoryAssessment(c).label)}</strong></p><button type="button" onclick="setAssessTab('matching')" class="mt-3 text-xs font-bold text-pwc-burgundy hover:underline">View AI screening summary →</button></div>
     <div class="xl:col-span-5 glass-card p-6"><div class="grid grid-cols-2 gap-3">
-      ${fact('Presumed age in 2026', a.presumed ? a.presumed.age + ' years (estimate)' : 'Unavailable', a.presumed ? 'Based on graduation in ' + a.presumed.year : 'Completed bachelor’s year required')}
+      ${fact('Presumed age in 2026', a.presumed ? a.presumed.age + ' years (estimate)' : 'Unavailable', a.presumed ? 'Based on graduation in ' + a.presumed.year : missingGraduationReason(c))}
       ${fact('CV age', a.age != null ? esc(ageLabel(a)) : 'Age Not Available', `<span class="inline-flex px-1.5 py-0.5 rounded-full border text-[10px] font-bold ${ageTone}">${esc(a.verification)}</span>`)}
       ${fact('Eligibility', eligBadge(c), '')}
       ${fact('Total work experience', esc(yrsTxt(emp.totalMonths, emp.totalEstimated)), emp.stated ? `CV states ${emp.stated} yrs` : 'No stated figure')}
