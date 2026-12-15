@@ -289,26 +289,61 @@ function applyEligibilityEngine(result, cvs, ctx0) {
     if (sc && fit >= 90 && (sc.dims[2].score < 70 || sc.dims[0].score < 65)) fit = 89;   // Optimal Fit needs real domain depth AND leadership level
     c.rawFitScore = raw; c.sectorRelevance = share; c.overallFitScore = fit;
     c.qualificationStatus = fit >= 90 ? 'Optimal Fit' : fit >= 50 ? 'Eligible' : 'Ineligible';
-    const gate = failed.length ? `Capped at 45%: ${failed.length} mandatory criterion not met.` : unclear.length ? `Capped below Optimal: ${unclear.length} criterion needs verification.` : 'All mandatory criteria met.';
-    c.scoreNote = `Evidence-weighted screening score ${raw}%${sc ? ` (${sc.domYears.toFixed(1)} weighted domain yrs; peak role ${sc.peak}; ${sc.covered.length}/${sc.covered.length + sc.missed.length} JD responsibilities evidenced)` : ''} → ${fit}% after eligibility gates. ${gate}`;
-    c.qualificationRationale = c.qualificationAnalysisNote = `${c.qualificationStatus}. ${gate} ` + failed.map(m => `Not met: ${m.requirement}`).join(' ');
+    const gate = failed.length ? 'Unmet: ' + failed.map(m => m.requirement).join(', ') + '.'
+      : unclear.length ? 'Verify: ' + unclear.map(m => m.requirement).join(', ') + '.'
+      : c.mandatoryChecks.length ? 'All mandatory checks passed.' : 'No mandatory checks extracted.';
+    const limit = fit === raw ? '' : failed.length ? 'The mandatory requirements limit the score to 45%.'
+      : unclear.length ? 'Pending checks limit the score to 89%.'
+      : 'The top band requires leadership ≥70 and domain fit ≥65.';
+    c.scoreNote = [raw === fit ? '' : 'Fit before limits: ' + raw + '%.', limit, gate].filter(Boolean).join(' ');
+    c.qualificationRationale = c.qualificationAnalysisNote = [gate, limit].filter(Boolean).join(' ');
   });
-  rankAndSummarise(result);
+  rankAndSummarise(result, cvs);
 }
 // sort, rank, comparison text and executive summary (shared by the generic path and the role-profile path)
-function rankAndSummarise(result) {
-  const unmet = c => mandatorySummary(c).unmet;   // fewer failed requirements always outranks a higher raw score (the 45% cap is a display ceiling, not a ranking)
-  const tier = c => (c.mandatoryChecks || []).some(m => m.status === 'not_met') ? 2 : (c.mandatoryChecks || []).some(m => m.status === 'unclear') ? 1 : 0;   // eligible, then needs checking, then not eligible: an unclear gate never outranks a passed one
-  result.candidates.sort((a, b) => tier(a) - tier(b) || unmet(a) - unmet(b) || b.overallFitScore - a.overallFitScore || ((b.screen && b.screen.domYears) || 0) - ((a.screen && a.screen.domYears) || 0) || (b.rawFitScore || 0) - (a.rawFitScore || 0) || String(a.name).localeCompare(String(b.name)));
-  result.candidates.forEach((c, i) => c.rank = i + 1); buildRankings(result.candidates);
+function rankAndSummarise(result, cvs = []) {
+  const inputOrder = new Map(cvs.map((cv, i) => [cv.id, i]));
+  const gate = c => {
+    const checks = c.mandatoryChecks || [];
+    return checks.some(m => m.status === 'not_met') ? 2 : checks.some(m => m.status === 'unclear') ? 1 : 0;
+  };
+  const statuses = ['all checks passed', 'verification needed', 'unmet requirement'];
+  // Use the same ordered keys for the sort and its explanation. Preserve
+  // intake order on a true tie, without using a candidate's name.
+  const keys = [
+    [gate, 1, 'Mandatory checks', v => statuses[v]],
+    [c => mandatorySummary(c).unmet, 1, 'Unmet requirements', String],
+    [c => c.overallFitScore, -1, 'Fit after eligibility limits', v => v + '%'],
+    [c => Math.round((c.screen?.domYears || 0) * 10), -1, 'Weighted domain experience', v => (v / 10).toFixed(1) + ' years'],
+    [c => c.rawFitScore ?? c.overallFitScore, -1, 'Fit before eligibility limits', v => v + '%']
+  ];
+  const decidingKey = (a, b) => keys.find(([value]) => value(a) !== value(b));
+  const compare = (a, b) => {
+    const key = decidingKey(a, b);
+    return key ? key[1] * (key[0](a) - key[0](b)) :
+      (inputOrder.get(a.id) ?? cvs.length) - (inputOrder.get(b.id) ?? cvs.length);
+  };
+  const explain = (a, b) => {
+    const key = decidingKey(a, b);
+    if (!key) return 'Equal on all ranking factors. Listed in upload order.';
+    const [value, , label, format] = key;
+    return label + ': ' + format(value(a)) + ' vs ' + format(value(b)) + '.';
+  };
   const L = result.candidates;
+  L.sort(compare);
+  L.forEach((c, i) => c.rank = i + 1);
+  buildRankings(L);
   L.forEach((c, i) => {
-    if (!c.ranking || !c.screen) return; const cmp = [];
-    if (i > 0) { const t = pairText(L[i - 1], c); cmp.push(`Ranked below #${i} ${L[i - 1].name}${t ? ', who ' + t : ''}.`); }
-    if (i < L.length - 1) { const t = pairText(c, L[i + 1]); cmp.push(`${i === 0 ? 'Ranked #1, ahead of' : 'Ranked above'} #${i + 2} ${L[i + 1].name}${t ? ': ' + t : ''}.`); }
-    if (cmp.length) c.ranking.compare = cmp;
-    const s = c.screen; c.ranking.reasons.unshift(`Screening read: peak role ${s.peak}; ${s.domYears.toFixed(1)} weighted domain yrs; ${s.seniorYears.toFixed(1)} yrs at director level or above; ${s.covered.length} of ${s.covered.length + s.missed.length} JD responsibilities evidenced.`);
+    if (!c.ranking) return;
+    c.ranking.compare = [L[i - 1], L[i + 1]].filter(Boolean).map(other =>
+      'Compared with #' + other.rank + ' ' + other.name + ' — ' + explain(c, other));
+    const s = c.screen;
+    if (!s) return;
+    const total = s.covered.length + s.missed.length;
+    c.ranking.reasons.unshift(s.domYears.toFixed(1) + ' weighted domain years. ' +
+      (total ? s.covered.length + ' of ' + total + ' responsibilities supported by evidence.' : 'No responsibilities extracted for comparison.'));
   });
+  if (!L.length) { result.executiveSummary = 'No candidates to rank.'; return; }
   const n = result.candidates.length, ok = result.candidates.filter(c => c.mandatoryChecks.every(m => m.status === 'met')).length, bad = result.candidates.filter(c => c.mandatoryChecks.some(m => m.status === 'not_met')).length, top = result.candidates[0];
   result.executiveSummary = `${top.name} ranks #1 of ${n} (${top.overallFitScore}%, ${top.qualificationStatus}). ${ok} of ${n} meet every mandatory criterion; ${bad} fail at least one.` + (result.engine === 'local' ? ' (Local engine: verify evidence.)' : '');
 }
