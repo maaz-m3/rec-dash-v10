@@ -106,10 +106,10 @@ function assessReview(c) {
 
 // ---------- Radar (shared by benchmarking and candidate page) ----------
 function radarConfig(sel) {
-  const ds = [{ label: 'Target JD benchmark (100)', data: DIMENSIONS.map(() => 100), borderColor: '#FD5108', backgroundColor: 'rgba(253,81,8,0.16)', borderWidth: 3, pointRadius: 4, pointBackgroundColor: '#FD5108', pointStyle: 'circle' }];
-  sel.forEach((c, i) => { const col = SERIES_COLORS[i % SERIES_COLORS.length]; ds.push({ label: c.name, data: c.dims.map(d => d.score), borderColor: col, backgroundColor: hexA(col, 0.12), borderWidth: 2.5, borderDash: i % 2 ? [7, 4] : [], pointStyle: SERIES_POINTS[i % SERIES_POINTS.length], pointRadius: 5, pointHoverRadius: 7, pointBackgroundColor: col, spanGaps: true }); });
+  const ds = [{ label: 'Target JD benchmark (100)', data: DIMENSIONS.map(() => 100), borderColor: '#FD5108', backgroundColor: 'transparent', borderWidth: 2, borderDash: [5, 4], pointRadius: 0, pointBackgroundColor: '#FD5108', pointStyle: 'circle' }];
+  sel.forEach((c, i) => { const col = SERIES_COLORS[i % SERIES_COLORS.length]; ds.push({ label: c.name, data: c.dims.map(d => d.score), borderColor: col, backgroundColor: hexA(col, 0.12), borderWidth: 2.5, borderDash: i % 2 ? [7, 4] : [], pointStyle: SERIES_POINTS[i % SERIES_POINTS.length], pointRadius: 3.5, pointHoverRadius: 6, pointBackgroundColor: col, spanGaps: false }); });
   return { type: 'radar', data: { labels: DIMENSIONS.map(d => wrapLabel(d.label)), datasets: ds },
-    options: { responsive: true, maintainAspectRatio: false, animation: { duration: 350 },
+    options: { responsive: true, maintainAspectRatio: false, animation: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? false : { duration: 350 },
       scales: { r: { min: 0, max: 100, ticks: { stepSize: 20, backdropColor: 'transparent', color: '#6B6B6B' }, pointLabels: { font: { size: 12, weight: '600' }, color: '#2D2D2D' }, grid: { color: '#DDD9D1' }, angleLines: { color: '#DDD9D1' } } },
       plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, padding: 14 } },
         tooltip: { callbacks: { title: items => [].concat(items[0].label).join(' '), label: ctx => { if (ctx.datasetIndex === 0) return 'JD benchmark: 100'; const v = ctx.raw; return v == null ? `${ctx.dataset.label}: insufficient evidence` : [`${ctx.dataset.label}`, `Score: ${v}`, `JD benchmark: 100`, `Gap: ${100 - v} pts below benchmark`]; } } } } } };
