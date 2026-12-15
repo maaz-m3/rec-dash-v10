@@ -57,7 +57,7 @@ function screenCandidate(c, crit, tags, jd, ctx, checks, text) {
   const peakTxt = `${peak.t.e.roleTitle || 'role'} at ${peak.t.e.companyName || 'employer'}`;
   const dims = [
     { key: 'domain', score: sDomain, evidence: [`${domYears.toFixed(1)} weighted years in the domain after adjusting for sector, relevance and recency. ${domMerged.toFixed(1)} confirmed years before weighting. Concurrent months count once. Scoring reference: ${needDom} years.`, ...dated.slice(-2).map(t => `${t.e.roleTitle} at ${t.e.companyName}: ${SECTOR_LABEL[t.org.sector]}`)] },
-    { key: 'responsibility', score: sResp, evidence: nR ? [`Covers ${covered.length} of ${nR} JD responsibilities`, missed[0] ? `No evidence for: ${missed.slice(0, 2).join('; ')}` : 'All key responsibilities evidenced'] : [] },
+    { key: 'responsibility', score: sResp, evidence: nR ? [`Covers ${covered.length} of ${nR} JD responsibilities`, ...(mx.partial ? [`Partial evidence for ${mx.partial} of ${nR}`] : []), ...(missed.length ? [`No evidence for: ${missed.slice(0, 2).join('; ')}`] : [])] : [] },
     { key: 'leadership', score: sLead, evidence: [`Peak level: ${peakTxt}`, `${seniorYears.toFixed(1)} yrs at director-level or above (scoring reference: ${needSen})`] },
     { key: 'delivery', score: sDeliv, evidence: [`${quant} quantified scale/outcome statements, ${ach} achievement verbs`, promoted ? 'Clear upward progression' : 'No visible promotion path', avgTen ? `Average tenure ${avgTen.toFixed(1)} yrs` : ''].filter(Boolean) },
     { key: 'qualification', score: sQual, evidence: [dg ? dg.evidence.slice(0, 130) : `Highest degree level ${topLvl}`, certs ? `${certs} professional certification(s)` : ''].filter(Boolean) }
