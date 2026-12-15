@@ -88,25 +88,35 @@ function renderOverview() {
   const att = attentionCounts(); $('kpiPending').innerText = att.pending; $('kpiAgeVerify').innerText = att.ageVerify; $('kpiConfirmed').innerText = eff.filter(e => e.source === 'recruiter').length;
   $('executiveSummaryText').innerText = data.executiveSummary;
   const steps = [['CVs screened', n], ['Mandatory criteria not failed', c.filter(x => mandatoryAssessment(x).state !== 'fail').length], ['Not marked ineligible', n - cnt('ineligible')], ['Optimal-fit candidates (90%+)', optimal]];
-  $('funnelBars').innerHTML = steps.map(([l, v]) => `<div><div class="flex justify-between text-xs mb-1"><span class="font-semibold">${l}</span><span class="num font-bold">${v}</span></div><div class="h-2.5 rounded-full bg-pwc-light"><div class="h-2.5 rounded-full bg-pwc-orange" style="width:${n ? Math.max(3, v / n * 100) : 0}%"></div></div></div>`).join('');
+  $('funnelBars').innerHTML = steps.map(([l, v]) => `<div><div class="flex justify-between text-xs mb-1"><span class="font-semibold">${l}</span><span class="num font-bold">${v}</span></div><div class="h-2.5 rounded-full bg-pwc-light"><div class="h-2.5 rounded-full bg-pwc-orange" style="width:${n ? v / n * 100 : 0}%"></div></div></div>`).join('');
   if (typeof Chart === 'undefined') return;
   const mk = (key, id, cfg) => { if (state.charts[key]) state.charts[key].destroy(); state.charts[key] = new Chart($(id).getContext('2d'), cfg); };
-  const grid = { grid: { color: '#EFEDE8' } }, base = { responsive: true, maintainAspectRatio: false, animation: { duration: 950, easing: 'easeOutQuart' } };
+  const grid = { grid: { color: '#efedea', drawTicks: false }, border: { display: false } };
+  const base = { responsive: true, maintainAspectRatio: false, color: '#484644',
+    font: { family: getComputedStyle(document.body).fontFamily, size: 12 },
+    animation: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? false : { duration: 450, easing: 'easeOutQuart' } };
+  const ring = { ...base, cutout: '74%', plugins: { legend: { position: 'bottom',
+    labels: { usePointStyle: true, pointStyle: 'circle', boxWidth: 9, padding: 14,
+      generateLabels(chart) {
+        const labels = Chart.overrides.doughnut.plugins.legend.labels.generateLabels(chart);
+        return labels.map(item => ({ ...item, text: item.text + '  ' + chart.data.datasets[0].data[item.index] }));
+      }
+    } }, tooltip: { callbacks: { label: item => item.label + ': ' + item.raw + ' of ' + n } } } };
   mk('bar', 'overviewBarChart', { type: 'bar', data: { labels: c.map(x => x.name), datasets: [{ label: 'JD match score (%)', data: c.map(x => x.overallFitScore), backgroundColor: c.map(x => x.qualificationStatus === 'Optimal Fit' ? '#FD5108' : x.qualificationStatus === 'Eligible' ? '#F6B26B' : '#9A9A9A'), borderRadius: 8, maxBarThickness: 40 }] },
-    options: { ...base, plugins: { legend: { display: false }, tooltip: { callbacks: { afterLabel: ctx => 'Status: ' + c[ctx.dataIndex].qualificationStatus } } }, scales: { y: { beginAtZero: true, max: 100, ...grid }, x: { grid: { display: false } } } } });
+    options: { ...base, plugins: { legend: { display: false }, tooltip: { callbacks: { afterLabel: ctx => 'Status: ' + c[ctx.dataIndex].qualificationStatus } } }, scales: { y: { beginAtZero: true, max: 100, ticks: { stepSize: 20, callback: v => v + '%' }, ...grid }, x: { ticks: { maxRotation: 25, autoSkip: true }, grid: { display: false } } } } });
   const tier = s => c.filter(x => x.qualificationStatus === s).length;
-  mk('doughnut', 'tierDoughnutChart', { type: 'doughnut', data: { labels: ['Optimal Fit', 'Eligible', 'Ineligible'], datasets: [{ data: [tier('Optimal Fit'), tier('Eligible'), tier('Ineligible')], backgroundColor: ['#F47721', '#F6B26B', '#A6A6A6'], borderWidth: 2, borderColor: '#FFF' }] }, options: { ...base, cutout: '66%', plugins: { legend: { position: 'right', labels: { boxWidth: 12, padding: 14 } } } } });
-  mk('elig', 'eligDoughnutChart', { type: 'doughnut', data: { labels: ['Eligible', 'Ineligible', 'Pending Review'], datasets: [{ data: [cnt('eligible'), cnt('ineligible'), cnt('pending')], backgroundColor: ['#F47721', '#9A9A9A', '#D9D9D9'], borderWidth: 2, borderColor: '#FFF' }] }, options: { ...base, cutout: '64%', plugins: { legend: { position: 'bottom', labels: { boxWidth: 12 } } } } });
+  mk('doughnut', 'tierDoughnutChart', { type: 'doughnut', data: { labels: ['Optimal Fit', 'Eligible', 'Ineligible'], datasets: [{ data: [tier('Optimal Fit'), tier('Eligible'), tier('Ineligible')], backgroundColor: ['#fd5108', '#ffb600', '#545454'], borderWidth: 3, borderColor: '#fff', hoverOffset: 5 }] }, options: ring });
+  mk('elig', 'eligDoughnutChart', { type: 'doughnut', data: { labels: ['Eligible', 'Ineligible', 'Pending Review'], datasets: [{ data: [cnt('eligible'), cnt('ineligible'), cnt('pending')], backgroundColor: ['#276451', '#545454', '#ffb600'], borderWidth: 3, borderColor: '#fff', hoverOffset: 5 }] }, options: ring });
   const bins = (vals, edges, labels) => { const out = new Array(labels.length).fill(0); vals.forEach(v => { let i = edges.findIndex(e => v < e); if (i < 0) i = labels.length - 1; out[i]++; }); return out; };
   const years = c.map(expYears), known = years.filter(v => v != null), unk = years.length - known.length;
   const eLab = ['0-2 yrs', '3-5 yrs', '6-10 yrs', '11-15 yrs', '16+ yrs', 'Not available'], eVal = [...bins(known, [3, 6, 11, 16], eLab.slice(0, 5)), unk];
-  mk('exp', 'expDistChart', { type: 'bar', data: { labels: eLab, datasets: [{ data: eVal, backgroundColor: '#858585', borderRadius: 6 }] }, options: { ...base, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 }, ...grid }, x: { grid: { display: false } } } } });
+  mk('exp', 'expDistChart', { type: 'bar', data: { labels: eLab, datasets: [{ data: eVal, backgroundColor: eLab.map((_, i) => i === 5 ? '#b5b2b0' : '#44403e'), borderRadius: 6, maxBarThickness: 40 }] }, options: { ...base, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 }, ...grid }, x: { grid: { display: false } } } } });
   const qLab = ['Doctorate', "Master's / MBA", "Bachelor's", 'Diploma', 'Not detected'], lv = c.map(x => highestLevel(getExtra(x).educationDetail));
-  mk('qual', 'qualDistChart', { type: 'bar', data: { labels: qLab, datasets: [{ data: [4, 3, 2, 1, 0].map(l => lv.filter(v => v === l).length), backgroundColor: '#FD5108', borderRadius: 6 }] }, options: { ...base, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 }, ...grid }, x: { grid: { display: false } } } } });
-  const sLab = ['0-20', '20-40', '40-60', '60-80', '80-100'];
-  mk('score', 'scoreDistChart', { type: 'bar', data: { labels: sLab, datasets: [{ data: bins(c.map(x => x.overallFitScore), [20, 40, 60, 80], sLab), backgroundColor: '#F6B26B', borderRadius: 6 }] }, options: { ...base, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 }, ...grid }, x: { grid: { display: false } } } } });
+  mk('qual', 'qualDistChart', { type: 'bar', data: { labels: qLab, datasets: [{ data: [4, 3, 2, 1, 0].map(l => lv.filter(v => v === l).length), backgroundColor: '#FD5108', borderRadius: 6, maxBarThickness: 40 }] }, options: { ...base, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 }, ...grid }, x: { grid: { display: false } } } } });
+  const sLab = ['0–19', '20–39', '40–59', '60–79', '80–100'];
+  mk('score', 'scoreDistChart', { type: 'bar', data: { labels: sLab, datasets: [{ data: bins(c.map(x => x.overallFitScore), [20, 40, 60, 80], sLab), backgroundColor: ['#ece6e1','#f9c8a8','#ffab70','#ff803d','#d04a02'], borderRadius: 6, maxBarThickness: 40 }] }, options: { ...base, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 }, ...grid }, x: { grid: { display: false } } } } });
   const pts = c.map(x => ({ x: expYears(x), y: x.overallFitScore, n: x.name })).filter(p => p.x != null);
-  mk('scatter', 'scatterChart', { type: 'scatter', data: { datasets: [{ label: 'Candidates', data: pts, backgroundColor: pts.map(p => 'rgba(244,119,33,.78)'), pointRadius: 8, pointHoverRadius: 10 }] },
+  mk('scatter', 'scatterChart', { type: 'scatter', data: { datasets: [{ label: 'Candidates', data: pts, backgroundColor: pts.map(p => 'rgba(244,119,33,.78)'), pointRadius: 5, pointHoverRadius: 8, borderColor: "#fff", borderWidth: 1.5 }] },
     options: { ...base, plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => `${ctx.raw.n}: ${ctx.raw.x.toFixed(1)} yrs experience, ${ctx.raw.y}% match` } } }, scales: { x: { title: { display: true, text: 'Total experience (years)' }, ...grid }, y: { min: 0, max: 100, title: { display: true, text: 'JD match (%)' }, ...grid } } } });
 }
 
