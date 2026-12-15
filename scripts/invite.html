@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TalentLens · Invite users</title>
+<style>
+body{margin:40px auto;padding:0 18px;max-width:660px;color:#202022;font:16px/1.5 system-ui;background:#f6f6f7}
+section{padding:24px;background:white;border:1px solid #ddd;border-radius:16px;margin-bottom:20px}
+h1,h2{margin:0 0 8px;letter-spacing:-.04em}h2{font-size:21px}
+strong{color:#ac3800}label{display:block;font-weight:600;margin:16px 0 6px}
+input,textarea,button{font:inherit;border:1px solid #ccc;padding:12px;border-radius:8px;box-sizing:border-box;width:100%}
+textarea{font:14px/1.5 monospace}button{font-weight:700;background:#ff610f;color:#181818;border:0;cursor:pointer;margin-top:14px}
+button:hover{background:#ff803d}article{border-top:1px solid #ddd;margin-top:18px}small{display:block}
+</style></head><body>
+<strong>TalentLens / Admin</strong>
+<h1>Invite your team</h1>
+<p>Open this file locally in Chrome or Edge. It works offline. Closing the page clears the generated values. Save them in a password manager first.</p>
+<section>
+<h2>1. Create accounts</h2>
+<label for="site">Your TalentLens site address</label>
+<input id="site" type="url" placeholder="https://your-branch.pages.dev" autocomplete="off">
+<label for="names">Usernames, separated by commas</label>
+<input id="names" placeholder="maaz, sara, ali" autocomplete="off">
+<details><summary>Adding people to an existing team?</summary>
+<p>Paste the ATS_USERS JSON you saved earlier to keep existing users. Leaving this blank creates a new list. Replacing the list removes access for omitted users.</p>
+<textarea id="old" aria-label="Existing ATS_USERS" autocomplete="off"></textarea></details>
+<button id="generate">Create invitations</button>
+<p role="alert" id="error"></p>
+</section>
+<div hidden id="results">
+<section><h2>2. Save your Cloudflare secrets</h2>
+<p>Keep these private. Save a copy of ATS_USERS for future additions. In Cloudflare Pages, choose the correct environment, add these secrets and redeploy.</p>
+<label for="users">ATS_USERS</label><textarea readonly id="users" rows="4"></textarea>
+<label for="key">ATS_SESSION_KEY · first setup only</label><textarea readonly id="key"></textarea>
+<small>If you already have a session key, keep it. Changing it signs everyone out.</small>
+</section>
+<section><h2>3. Share each invitation privately</h2>
+<p>Send each person only their own link. Share their password separately through a password manager. They can bookmark the link and let their browser save the password.</p>
+<div id="invites"></div></section>
+</div>
+<script>
+const get = id => document.getElementById(id);
+const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2,'0')).join('');
+const random = n => crypto.getRandomValues(new Uint8Array(n));
+const valid = name => /^[\w.-]{1,64}$/.test(name);
+async function create(site, names, old) {
+  const url = new URL(site);
+  if (url.protocol !== 'https:' || url.username || url.password) throw Error('Use your HTTPS site address.');
+  const users = JSON.parse(old.trim() || '{}');
+  if (!users || Array.isArray(users) || typeof users !== 'object' ||
+      !Object.entries(users).every(([n,h]) => valid(n) && typeof h === 'string' && /^[a-f0-9]{64}$/.test(h)))
+    throw Error('Check the saved ATS_USERS value.');
+  const invites = [];
+  for (const name of names.split(',').map(s => s.trim())) {
+    if (!valid(name)) throw Error('Use 1–64 letters, numbers, dots, underscores or hyphens per username.');
+    if (Object.hasOwn(users,name)) throw Error('Username already included: ' + name);
+    const password = btoa(String.fromCharCode(...random(24))).replaceAll('+','-').replaceAll('/','_');
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(password));
+    Object.defineProperty(users,name,{value:hex(new Uint8Array(digest)),enumerable:true});
+    invites.push({name, password, link:url.origin + '/login#user=' + name});
+  }
+  return {users:JSON.stringify(users), key:hex(random(32)), invites};
+}
+get('generate').onclick = async () => {
+  get('error').textContent = '';
+  try {
+    if (location.protocol !== 'file:') throw Error('Download this file and open it locally.');
+    const data = await create(get('site').value,get('names').value,get('old').value);
+    get('users').value = data.users;
+    get('key').value = data.key;
+    for (const {name,password,link} of data.invites) {
+      const row = document.createElement('article');
+      const title = document.createElement('h3');
+      title.textContent = name;
+      row.append(title);
+      for (const [label,value] of [['Sign-in link',link],['Password',password]]) {
+        const field = document.createElement('input');
+        field.readOnly = true;
+        field.value = value;
+        field.setAttribute('aria-label',label);
+        row.append(label,field);
+      }
+      get('invites').append(row);
+    }
+    get('results').hidden = false;
+    get('generate').disabled = true;
+    for (const id of ['names','old','site']) get(id).readOnly = true;
+    document.querySelectorAll('input[readonly],textarea[readonly]').forEach(field => field.onclick = () => field.select());
+  } catch(e) { get('error').textContent = e.message; }
+};
+</script></body></html>
