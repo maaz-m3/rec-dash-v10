@@ -163,7 +163,7 @@ function renderCBA(root, cand) {
 }
 
 // ----- Main Cost-Benefit tab -----
-function candOptions(selId) { return cands().map(c => `<option value="${esc(c.id)}"${c.id === selId ? ' selected' : ''}>#${c.rank} ${esc(c.name)} (${esc(c.id)})</option>`).join(''); }
+function candOptions(selId) { return cands().map(c => `<option value="${esc(c.id)}"${c.id === selId ? ' selected' : ''}>${c.rank === '—' ? 'Unranked' : '#' + c.rank} ${esc(c.name)} (${esc(c.id)})</option>`).join(''); }
 function renderCBATab() {
   if (!state.cbaId || !candById(state.cbaId)) state.cbaId = cands()[0] ? cands()[0].id : null;
   $('cbaCandSelect').innerHTML = candOptions(state.cbaId);
@@ -189,7 +189,7 @@ function sortedFinRows(ids, key, dir) {
 }
 function renderFinPicker() {
   state.fin.selected = state.fin.selected.filter(id => cands().some(c => c.id === id));
-  $('finPicker').innerHTML = cands().map(c => `<label class="flex items-center gap-2 text-xs p-2 rounded-lg border border-pwc-line hover:border-pwc-orange cursor-pointer"><input type="checkbox" class="w-4 h-4 accent-[#FD5108]" value="${esc(c.id)}" ${state.fin.selected.includes(c.id) ? 'checked' : ''} onchange="toggleFin(this.value,this.checked)"><span class="font-semibold truncate">#${c.rank} ${esc(c.name)}</span></label>`).join('');
+  $('finPicker').innerHTML = cands().map(c => `<label class="flex items-center gap-2 text-xs p-2 rounded-lg border border-pwc-line hover:border-pwc-orange cursor-pointer"><input type="checkbox" class="w-4 h-4 accent-[#FD5108]" value="${esc(c.id)}" ${state.fin.selected.includes(c.id) ? 'checked' : ''} onchange="toggleFin(this.value,this.checked)"><span class="font-semibold truncate">${c.rank === '—' ? 'Unranked' : '#' + c.rank} ${esc(c.name)}</span></label>`).join('');
 }
 function toggleFin(id, on) { const s = new Set(state.fin.selected); on ? s.add(id) : s.delete(id); state.fin.selected = [...s]; state.fin.touched = true; renderFinCompare(true); }
 function finTableData(rows) {
@@ -203,7 +203,7 @@ function renderFinCompare(fromToggle) {
   const t = finTableData(rows);
   const missing = rows.filter(x => !x.r).length;
   $('finCmpTable').innerHTML = `<thead class="bg-pwc-charcoal text-white"><tr>${t.head.map(h => `<th scope="col" class="py-2.5 px-3 font-semibold whitespace-nowrap">${h}</th>`).join('')}</tr></thead>
-    <tbody class="divide-y divide-pwc-line bg-white">${rows.map((x, i) => `<tr class="hover:bg-pwc-surface"><th scope="row" class="py-2.5 px-3 text-left font-bold whitespace-nowrap">${esc(x.name)}<div class="text-[10px] font-normal text-pwc-grey">${esc(x.id)} · rank #${x.rank}</div></th>${t.body[i].slice(1).map((v, k) => `<td class="py-2.5 px-3 num whitespace-nowrap ${k === 7 && x.roi != null ? (x.roi >= 0 ? 'text-emerald-700 font-bold' : 'text-rose-700 font-bold') : ''}">${esc(v)}</td>`).join('')}</tr>`).join('') || '<tr><td class="p-4 text-pwc-grey" colspan="12">Select at least one candidate.</td></tr>'}</tbody>`
+    <tbody class="divide-y divide-pwc-line bg-white">${rows.map((x, i) => `<tr class="hover:bg-pwc-surface"><th scope="row" class="py-2.5 px-3 text-left font-bold whitespace-nowrap">${esc(x.name)}<div class="text-[10px] font-normal text-pwc-grey">${esc(x.id)} · ${x.rank === '—' ? 'Unranked' : 'Shortlist #' + x.rank}</div></th>${t.body[i].slice(1).map((v, k) => `<td class="py-2.5 px-3 num whitespace-nowrap ${k === 7 && x.roi != null ? (x.roi >= 0 ? 'text-emerald-700 font-bold' : 'text-rose-700 font-bold') : ''}">${esc(v)}</td>`).join('')}</tr>`).join('') || '<tr><td class="p-4 text-pwc-grey" colspan="12">Select at least one candidate.</td></tr>'}</tbody>`
     + (missing ? `<caption class="caption-bottom text-left text-[11px] text-pwc-grey p-2">${missing} candidate(s) have no salary inputs yet. Enter them in Cost-Benefit Analysis.</caption>` : '');
 }
 function renderFinPickerIfNeeded() { const el = $('finPicker'), sig = cands().map(c => c.id).join(','); if (el.dataset.sig !== sig) { state.fin.selected = state.fin.selected.filter(id => cands().some(c => c.id === id)); renderFinPicker(); el.dataset.sig = sig; } }
