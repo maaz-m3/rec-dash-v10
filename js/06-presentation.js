@@ -10,7 +10,7 @@ function renderHighLevelSummary() {
   const body = $('highLevelSummaryBody'); if (!body || !state.analysisResult) return;
   const q = (($('summarySearch') && $('summarySearch').value) || '').trim().toLowerCase();
   const f = ($('summaryEligFilter') && $('summaryEligFilter').value) || 'all';
-  const all = [...cands()].sort((a,b) => a.rank - b.rank);
+  const all = [...cands()];
   const counts = { eligible: 0, ineligible: 0, pending: 0 };
   all.forEach(c => counts[effectiveElig(c).status]++);
   $('summaryKpis').innerHTML = [['Candidates screened',all.length],['Eligible',counts.eligible],['Ineligible',counts.ineligible],['Pending review',counts.pending]].map(([l,v]) => `<div class="rounded-xl border border-pwc-line bg-white p-3"><div class="text-[10px] uppercase tracking-wide text-pwc-grey">${l}</div><div class="text-2xl font-bold num mt-1">${v}</div></div>`).join('');
@@ -22,7 +22,7 @@ function renderHighLevelSummary() {
   });
   body.innerHTML = rows.map(c => {
     const e = effectiveElig(c), ageNote = getExtra(c).age;
-    return `<tr class="hover:bg-[#FFF8F3] align-top"><td class="p-3 font-bold num">#${c.rank}</td><td class="p-3"><button type="button" onclick="openAssessment('${esc(c.id)}','overview')" class="font-bold text-pwc-burgundy hover:underline text-left">${esc(c.name)}</button><div class="text-[10px] text-pwc-grey">${esc(c.id)} · ${esc(c.fileName)}</div></td><td class="p-3">${esc(c.currentRoleTitle || 'Not stated')}</td><td class="p-3"><strong class="num text-sm">${c.overallFitScore}%</strong><div class="text-[10px] text-pwc-grey">${esc(c.qualificationStatus)}</div></td><td class="p-3 max-w-[360px]">${summaryExperienceText(c)}</td><td class="p-3 whitespace-nowrap">${esc(yrsTxt(getExtra(c).employment.totalMonths, getExtra(c).employment.totalEstimated))}</td><td class="p-3 whitespace-nowrap">${eligBadge(c)}<div class="text-[10px] text-pwc-grey mt-1">${e.source === 'recruiter' ? 'Human-confirmed' : 'Automated suggestion'}</div></td><td class="p-3 min-w-[170px]"><div class="text-[10px] text-pwc-grey">${esc(e.reason || 'Recruiter review required')}</div>${ageNote.age != null ? `<div class="text-[10px] text-amber-800 mt-1">Age data is informational only</div>` : ''}</td></tr>`;
+    return `<tr class="hover:bg-[#FFF8F3] align-top"><td class="p-3 font-bold num">${c.rank === '—' ? 'Unranked' : '#' + c.rank}</td><td class="p-3"><button type="button" onclick="openAssessment('${esc(c.id)}','overview')" class="font-bold text-pwc-burgundy hover:underline text-left">${esc(c.name)}</button><div class="text-[10px] text-pwc-grey">${esc(c.id)} · ${esc(c.fileName)}</div></td><td class="p-3">${esc(c.currentRoleTitle || 'Not stated')}</td><td class="p-3"><strong class="num text-sm">${c.overallFitScore}%</strong><div class="text-[10px] text-pwc-grey">${esc(c.qualificationStatus)}</div></td><td class="p-3 max-w-[360px]">${summaryExperienceText(c)}</td><td class="p-3 whitespace-nowrap">${esc(yrsTxt(getExtra(c).employment.totalMonths, getExtra(c).employment.totalEstimated))}</td><td class="p-3 whitespace-nowrap">${eligBadge(c)}<div class="text-[10px] text-pwc-grey mt-1">${e.source === 'recruiter' ? 'Human-confirmed' : 'Automated suggestion'}</div></td><td class="p-3 min-w-[170px]"><div class="text-[10px] text-pwc-grey">${esc(e.reason || 'Recruiter review required')}</div>${ageNote.age != null ? `<div class="text-[10px] text-amber-800 mt-1">Age data is informational only</div>` : ''}</td></tr>`;
   }).join('') || '<tr><td colspan="8" class="p-8 text-center text-pwc-grey">No candidates match this search/filter.</td></tr>';
   $('summaryResultCount').textContent = `Showing ${rows.length} of ${all.length} candidates. Ranking is based on JD fit, not age or eligibility status.`;
   icons();
@@ -30,7 +30,7 @@ function renderHighLevelSummary() {
 function exportHighLevelSummary() {
   if (!state.analysisResult) return;
   const rows = [['Rank','Candidate','Current role','JD fit','Fit classification','Past experience','Total experience','Eligibility','Eligibility source','Review reason']];
-  [...cands()].sort((a,b)=>a.rank-b.rank).forEach(c => {
+  [...cands()].forEach(c => {
     const ex = getExtra(c).employment.entries || [], e = effectiveElig(c);
     rows.push([c.rank,c.name,c.currentRoleTitle,c.overallFitScore,c.qualificationStatus,ex.map(x=>`${x.company || x.companyName || ''}: ${x.title || x.roleTitle || ''} (${x.period || x.dates || x.tenure || ''})`).join(' | '),yrsTxt(getExtra(c).employment.totalMonths,getExtra(c).employment.totalEstimated),ELIG_LABEL[e.status],e.source,e.reason]);
   });
@@ -75,13 +75,13 @@ function animateKPI(el, targetText) {
 }
 
 function renderOverview() {
-  const data = state.analysisResult, c = data.candidates, top = c[0], n = c.length;
+  const data = state.analysisResult, c = data.candidates, top = c.find(x=>x.rank===1), n = c.length;
   const eff = c.map(effectiveElig), cnt = s => eff.filter(e => e.status === s).length, rec = s => eff.filter(e => e.status === s && e.source === 'recruiter').length;
   const optimal = c.filter(x => x.qualificationStatus === 'Optimal Fit').length;
   animateKPI($('kpiTotal'), n); $('kpiTotalSub').innerText = 'CVs analysed in this engagement';
   animateKPI($('kpiEligible'), cnt('eligible')); $('kpiEligibleSub').innerText = `${rec('eligible')} recruiter-confirmed`;
   animateKPI($('kpiIneligible'), cnt('ineligible')); $('kpiIneligibleSub').innerText = `${rec('ineligible')} recruiter-confirmed · ${cnt('pending')} pending review`;
-  $('kpiTopCandidate').innerText = top ? top.name : '—'; $('kpiTopScore').innerText = top ? `${top.overallFitScore}% match` : '0%';
+  $('kpiTopCandidate').innerText = top ? top.name : '—'; $('kpiTopScore').innerText = top ? `${top.overallFitScore}% match` : 'No eligible candidates';
   animateKPI($('kpiAvgMatch'), n ? Math.round(c.reduce((a, x) => a + x.overallFitScore, 0) / n) + '%' : '—');
   animateKPI($('kpiOptimalCount'), `${optimal} / ${n}`);
   $('kpiOverCount').innerText = c.filter(x => x.qualificationStatus === 'Eligible').length; $('kpiUnderCount').innerText = c.filter(x => x.qualificationStatus === 'Ineligible').length;
@@ -134,13 +134,13 @@ function renderRankingList(data) {
   const list = data.candidates.filter(passesRankFilters);
   const note = $('rankFilterNote'); if (note) note.innerText = list.length === data.candidates.length ? '' : `Showing ${list.length} of ${data.candidates.length} candidates. Ranks are unchanged.`;
   // three groups by eligibility (a recruiter's decision counts), each keeping rank order
-  const GROUPS = [['eligible', 'Eligible', 'Every hard requirement is met.', 'text-emerald-800'], ['pending', 'Needs your check', 'At least one requirement could not be confirmed from the CV. Check it before shortlisting.', 'text-amber-800'], ['ineligible', 'Not eligible', 'At least one hard requirement is not met.', 'text-rose-800']];
+  const GROUPS = [['eligible', 'Eligible', 'Eligible under the current checks and recruiter decisions.', 'text-emerald-800'], ['pending', 'Needs your check', 'Held or awaiting verification. See Shortlist Review for details.', 'text-amber-800'], ['ineligible', 'Not eligible', 'Rejected by the recruiter or ineligible under the current checks.', 'text-rose-800']];
   const failing = c => (c.mandatoryChecks || []).filter(m => m.status !== 'met').map(m => `${m.status === 'not_met' ? 'Not met' : 'Unclear'}: ${m.requirement}`);
   const ordered = GROUPS.flatMap(([st]) => list.filter(c => effectiveElig(c).status === st));
   let lastGroup = null;
   $('rankingList').innerHTML = ordered.length ? ordered.map(c => { const x = getExtra(c), m = mandatoryAssessment(c), id = esc(c.id), st = effectiveElig(c).status, g = GROUPS.find(G => G[0] === st), n = ordered.filter(o => effectiveElig(o).status === st).length;
     const head = st !== lastGroup ? `<li class="pt-5 pb-2 border-b-2 border-pwc-line list-none"><h4 class="text-sm font-bold ${g[3]}">${g[1]} (${n})</h4><p class="text-[11px] text-pwc-grey">${g[2]}</p></li>` : ''; lastGroup = st;
-    const why = st !== 'eligible' && failing(c).length ? `<div class="pl-11 mt-1.5 text-[11px] ${g[3]}">${failing(c).slice(0, 3).map(esc).join('<br>')}</div>` : '';
+    const why = st !== 'eligible' && effectiveElig(c).reason ? `<div class="pl-11 mt-1.5 text-xs ${g[3]}">${esc(effectiveElig(c).reason)}</div>` : st !== 'eligible' && failing(c).length ? `<div class="pl-11 mt-1.5 text-[11px] ${g[3]}">${failing(c).slice(0, 3).map(esc).join('<br>')}</div>` : '';
     const copyFlag = c.jdCopy ? `<div class="pl-11 mt-1.5 text-[11px] text-rose-800 font-semibold">⚠ ${c.jdCopy.words} words of this CV repeat the job description. That text was given no credit.</div>` : '';
     return head + `<li class="py-4 border-b border-pwc-line last:border-0">
     <div class="flex items-center gap-3"><span class="w-8 h-8 rounded-full bg-pwc-charcoal text-white text-sm font-bold flex items-center justify-center shrink-0">${c.rank}</span>
@@ -149,7 +149,7 @@ function renderRankingList(data) {
     ${why}${copyFlag}
     <div class="pl-11 mt-2 flex flex-wrap items-center gap-1.5">${chip('Total exp: <strong>' + yrsTxt(x.employment.totalMonths, x.employment.totalEstimated) + '</strong>')}${chip('Relevant: <strong>' + yrsTxt(x.employment.relevantMonths, x.employment.totalEstimated) + '</strong>')}${ageChip(c)}${chip('Mandatory: <strong>' + esc(m.label) + '</strong>')}${eligBadge(c)}</div>
     <div class="pl-11 mt-2.5">${eligControl(c)}</div>
-    <details class="pl-11 mt-2" ${c.rank === 1 ? 'open' : ''}><summary class="cursor-pointer text-xs font-bold text-pwc-burgundy">Why ${esc(c.name)} is ranked #${c.rank}</summary>
+    <details class="pl-11 mt-2" ${c.rank === 1 ? 'open' : ''}><summary class="cursor-pointer text-xs font-bold text-pwc-burgundy">Ranking rationale for ${esc(c.name)}</summary>
       <div class="mt-2 text-xs text-pwc-slate space-y-2"><ul class="list-disc list-inside space-y-1">${c.ranking.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
       ${c.ranking.compare.length ? `<div class="rounded-xl bg-pwc-light p-2.5 space-y-1"><strong class="text-pwc-charcoal">Head-to-head</strong>${c.ranking.compare.map(r => `<p>${esc(r)}</p>`).join('')}</div>` : ''}
       ${c.strengths.length ? `<div><strong class="text-pwc-charcoal">Evidence for strengths</strong><ul class="list-disc list-inside">${c.strengths.map(r => `<li>${esc(r)}</li>`).join('')}</ul></div>` : ''}
@@ -164,14 +164,14 @@ function renderCandidateCards(filterStatus) {
   grid.innerHTML = list.map(c => {
     const m = mandatorySummary(c), r = finResultFor(c), id = esc(c.id), x = getExtra(c);
     return `<div class="glass-card p-5 flex flex-col justify-between ${c.rank === 1 ? 'ring-2 ring-pwc-orange/70' : ''}"><div>
-      <div class="flex items-start justify-between gap-3"><div><div class="flex items-center gap-2 flex-wrap"><h4 class="text-base font-bold"><span class="text-pwc-burgundy">#${c.rank}</span> ${esc(c.name)}</h4>${c.rank === 1 ? '<span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-pwc-orange text-black">Best fit</span>' : ''}${c.checks && c.checks.length ? `<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-900" title="${esc(c.checks.join(' | '))}">⚠ Review data</span>` : ''}</div>
+      <div class="flex items-start justify-between gap-3"><div><div class="flex items-center gap-2 flex-wrap"><h4 class="text-base font-bold"><span class="text-pwc-burgundy">${c.rank === '—' ? 'Unranked' : '#' + c.rank}</span> ${esc(c.name)}</h4>${c.rank === 1 ? '<span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-pwc-orange text-black">Best fit</span>' : ''}${c.checks && c.checks.length ? `<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-900" title="${esc(c.checks.join(' | '))}">⚠ Review data</span>` : ''}</div>
         <p class="text-xs text-pwc-grey mt-0.5">${esc(c.currentRoleTitle)} • <strong>${yrsTxt(x.employment.totalMonths, x.employment.totalEstimated)}</strong> total exp. • ${id}</p></div>
         <div class="text-right shrink-0"><div class="text-xl font-bold text-pwc-burgundy num">${c.overallFitScore}%</div><span class="text-[10px] uppercase tracking-wider text-pwc-grey">JD match</span></div></div>
       <div class="mt-3 flex flex-wrap items-center gap-1.5">${getBadge(c.qualificationStatus)}${eligBadge(c)}${ageChip(c)}</div>
       <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-pwc-slate"><span>Total exp: <strong>${yrsTxt(x.employment.totalMonths, x.employment.totalEstimated)}</strong></span><span>Relevant: <strong>${yrsTxt(x.employment.relevantMonths, x.employment.totalEstimated)}</strong></span><span>Mandatory: <strong>${m.total ? m.met + '/' + m.total + ' met' : 'n/a'}</strong></span><span>ROI: <strong>${r && r.roi != null ? fmtSigned(r.roi) : 'not entered'}</strong></span></div>
       <div class="mt-3 flex flex-wrap gap-1.5">${c.coreCompetencies.map(k => `<span class="px-2 py-0.5 rounded-full bg-pwc-light text-[11px] font-medium">${esc(k)}</span>`).join('')}</div>
       <div class="mt-3.5 p-3 rounded-xl bg-pwc-surface border border-pwc-line text-xs text-pwc-slate space-y-2">
-        <div><strong class="text-pwc-charcoal block mb-0.5">Why ranked #${c.rank}</strong><span>${esc(c.ranking.compare[0] || c.ranking.reasons[0])}</span></div>
+        <div><strong class="text-pwc-charcoal block mb-0.5">Ranking rationale</strong><span>${esc(c.ranking.compare[0] || c.ranking.reasons[0])}</span></div>
         <div><strong class="text-pwc-charcoal block mb-0.5">Qualification rationale</strong><span>${esc(c.qualificationRationale)}</span></div>
         ${c.bestFitRationale ? `<div class="pt-2 border-t border-pwc-line text-pwc-burgundy"><strong class="block mb-0.5">Why best fit</strong><span>${esc(c.bestFitRationale)}</span></div>` : ''}</div></div>
       <div class="mt-4 pt-3 border-t border-pwc-line flex flex-wrap items-center justify-between gap-2">
@@ -197,7 +197,7 @@ function assessEligibility(c) {
   const panel = (t, body) => `<div class="glass-card p-6 text-xs space-y-2"><h3 class="font-serif text-base font-bold">${t}</h3>${body}</div>`;
   const reqs = c.mandatoryChecks.length ? `<ul class="space-y-1.5">${c.mandatoryChecks.map((q, i) => { const o = (getReview(c.id).overrides || {})[i], st = o === 'confirmed' ? 'met' : o === 'not_met' ? 'not_met' : q.status; return `<li class="flex gap-2"><span class="font-bold ${st === 'met' ? 'text-emerald-700' : st === 'not_met' ? 'text-rose-700' : 'text-amber-700'}">${{ met: '✓ Met', not_met: '✗ Not met', unclear: '? Unclear' }[st]}</span><span>${esc(q.requirement)}</span></li>`; }).join('')}</ul>` : '<p class="text-pwc-grey">No mandatory criteria were identified in the JD.</p>';
   return `<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-  ${panel('1. AI screening outcome', `<p>${getBadge(c.qualificationStatus)} <span class="ml-1">JD match <strong>${c.overallFitScore}%</strong> · rank #${c.rank}</span></p><p class="text-pwc-slate">${esc(c.qualificationRationale)}</p><p class="text-pwc-grey">This result is stored separately and is never overwritten by recruiter decisions.</p>`)}
+  ${panel('1. AI screening outcome', `<p>${getBadge(c.qualificationStatus)} <span class="ml-1">JD match <strong>${c.overallFitScore}%</strong> · rank ${c.rank === '—' ? 'Unranked' : '#' + c.rank}</span></p><p class="text-pwc-slate">${esc(c.qualificationRationale)}</p><p class="text-pwc-grey">This result is stored separately and is never overwritten by recruiter decisions.</p>`)}
   ${panel('2. Mandatory criteria assessment', `<p class="font-bold">${esc(ma.label)}</p>${reqs}<p class="text-pwc-grey">Recruiters can confirm individual criteria in the Recruiter Review tab.</p>`)}
   ${assessEligibilityAgePanel(c)}
   ${panel('4. Recruiter-confirmed eligibility', `<p class="text-pwc-slate">Select a decision to override the automated result. You can change or clear it at any time.</p>${eligControl(c)}<label for="elReason" class="block font-semibold mt-2">Reason or comment (optional, recommended when marking ineligible)</label><textarea id="elReason" rows="3" maxlength="500" onchange="setManualReason('${id}',this.value)" class="w-full px-3 py-2 rounded-xl border border-pwc-line text-sm">${esc(man ? man.reason : '')}</textarea>${man ? `<p class="text-pwc-grey">Decision recorded ${esc(new Date(man.at).toLocaleString())}.</p>` : '<p class="text-pwc-grey">No recruiter decision yet.</p>'}`)}
