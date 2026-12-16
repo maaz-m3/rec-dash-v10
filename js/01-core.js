@@ -60,11 +60,15 @@ function setTabButton(btn, on) {
 
 function switchTab(tabId) {
   if (tabId !== 'intake' && !state.analysisResult) { showToast('Import a JD and CVs, then run the screening first.', 'warning'); return; }
+  // Apply saved decisions before the first results view of each new run.
+  const first = state.analysisResult?.candidates[0];
+  if (first && !shortlistBase.has(first)) applyShortlist(state.analysisResult);
   state.tab = tabId; setPageTitle(tabId);
-  ['intake', 'assessment', 'summary', 'cba', 'reports'].forEach(id => {
+  ['intake', 'assessment', 'summary', 'shortlist', 'cba', 'reports'].forEach(id => {
     const v = $(`view-${id}`), b = $(`tab-${id}`); if (!v || !b) return;
     v.classList.toggle('hidden', id !== tabId); setTabButton(b, id === tabId);
   });
+  if (tabId === 'shortlist') renderShortlist();
   if (tabId === 'assessment') renderAssessment();
   if (tabId === 'summary') renderHighLevelSummary();
   if (tabId === 'cba') renderCBATab();
