@@ -148,6 +148,9 @@ function autoEligibility(c) {
   return { status, why };
 }
 function effectiveElig(c) {
+  return shortlistEligibility(c, baseEligibility(c));
+}
+function baseEligibility(c) {
   const man = getManual(c.id), auto = autoEligibility(c);
   if (man && man.status) return { status: man.status, source: 'recruiter', reason: man.reason || '', at: man.at, auto };
   return { status: auto.status, source: 'automated', reason: auto.why.join('; '), auto };
@@ -198,6 +201,8 @@ function renderSidebarState() {
 }
 function refreshAll() {
   if (!state.analysisResult) return;
+  applyShortlist(state.analysisResult);
+  if (state.tab === 'shortlist') renderShortlist();
   renderSidebarState();
   if (state.tab === 'reports') renderReports(); else if (state.tab === 'assessment') renderAssessment(); else if (state.tab === 'summary') renderHighLevelSummary();
 }
@@ -208,7 +213,7 @@ function onGlobalSearch(q) {
   box.classList.remove('hidden');
   if (!state.analysisResult) { box.innerHTML = '<div class="p-3 text-xs text-pwc-grey">Run a screening first, then search candidates, roles or skills.</div>'; return; }
   const hits = cands().filter(c => [c.name, c.currentRoleTitle, c.id, ...c.coreCompetencies, ...c.workHistory.map(w => (w.roleTitle || '') + ' ' + (w.companyName || ''))].join(' ').toLowerCase().includes(q)).slice(0, 6);
-  box.innerHTML = hits.length ? hits.map(c => `<button type="button" onclick="openFromSearch('${esc(c.id)}')" class="w-full text-left px-3 py-2 hover:bg-pwc-light flex justify-between gap-3"><span class="min-w-0"><span class="block text-sm font-semibold truncate">${esc(c.name)}</span><span class="block text-[11px] text-pwc-grey truncate">${esc(c.currentRoleTitle)} · ${esc(c.id)}</span></span><span class="text-xs font-bold text-pwc-burgundy">#${c.rank}</span></button>`).join('') : '<div class="p-3 text-xs text-pwc-grey">No matching candidates.</div>';
+  box.innerHTML = hits.length ? hits.map(c => `<button type="button" onclick="openFromSearch('${esc(c.id)}')" class="w-full text-left px-3 py-2 hover:bg-pwc-light flex justify-between gap-3"><span class="min-w-0"><span class="block text-sm font-semibold truncate">${esc(c.name)}</span><span class="block text-[11px] text-pwc-grey truncate">${esc(c.currentRoleTitle)} · ${esc(c.id)}</span></span><span class="text-xs font-bold text-pwc-burgundy">${c.rank === '—' ? 'Unranked' : '#' + c.rank}</span></button>`).join('') : '<div class="p-3 text-xs text-pwc-grey">No matching candidates.</div>';
 }
 function openFromSearch(id) { $('searchResults').classList.add('hidden'); $('globalSearch').value = ''; openAssessment(id, 'overview'); }
 function toggleNotifications() {
@@ -218,5 +223,5 @@ function toggleNotifications() {
   p.innerHTML = `<div class="px-4 py-3 text-xs font-bold border-b border-pwc-line">Needs attention</div>${item(a.pending, 'Candidates pending eligibility review', "goReports('ranking')")}${item(a.ageVerify, 'Candidates requiring age verification', "goReports('ranking')")}${item(a.dataChecks, 'Candidates with CV data checks', "goReports('ranking')")}`;
 }
 document.addEventListener && document.addEventListener('click', e => { const t = e.target; if (!t || !t.closest) return; if (!t.closest('#searchWrap')) { const r = document.getElementById('searchResults'); if (r) r.classList.add('hidden'); } if (!t.closest('#notifWrap')) { const p = document.getElementById('notifPanel'); if (p) p.classList.add('hidden'); } });
-const PAGE_TITLES = { summary: ['High-Level Summary', 'All candidates ranked by JD fit, with employment history and eligibility status.'], intake: ['Engagement Intake', 'Upload the job description and CVs, and set eligibility criteria.'], assessment: ['Candidate Assessment', 'Review each candidate in depth: profile, employment, competencies and eligibility.'], cba: ['Cost-Benefit Analysis', 'Model the financial attractiveness of hiring each candidate (PKR).'], reports: ['Reports & Analytics', 'Track screening results and make evidence-based hiring decisions.'] };
+const PAGE_TITLES = { shortlist: ['Shortlist Review', 'Set role requirements, review equivalent experience and arrange eligible applicants.'], summary: ['High-Level Summary', 'Eligible shortlist and unranked applicants, with experience and decisions.'], intake: ['Engagement Intake', 'Upload the job description and CVs, and set eligibility criteria.'], assessment: ['Candidate Assessment', 'Review each candidate in depth: profile, employment, competencies and eligibility.'], cba: ['Cost-Benefit Analysis', 'Model the financial attractiveness of hiring each candidate (PKR).'], reports: ['Reports & Analytics', 'Track screening results and make evidence-based hiring decisions.'] };
 function setPageTitle(t) { const x = PAGE_TITLES[t] || PAGE_TITLES.intake; if ($('pageTitle')) { $('pageTitle').innerText = x[0]; $('pageSub').innerText = x[1]; } }
