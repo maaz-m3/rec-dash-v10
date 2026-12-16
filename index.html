@@ -290,6 +290,15 @@ button:disabled{cursor:not-allowed}
   .ribbons{bottom:-2px;width:90%;height:34px}
 }
 @media print{.ribbons{display:none}}
+#cvImport{margin-top:14px;padding:14px 16px;border:1px solid #ffdbc4;border-radius:16px;background:linear-gradient(120deg,#fffdfbc9,#fff1e4cf);font-size:13px}
+#cvImportBar{display:block;width:100%;height:8px;margin:10px 0;appearance:none;border:none;border-radius:8px;overflow:hidden;background:#eadfd6;accent-color:#fd5108}
+#cvImportBar::-webkit-progress-bar{background:#eadfd6}
+#cvImportBar::-webkit-progress-value{background:linear-gradient(90deg,#ffb600,#fd5108);border-radius:8px}
+#cvImportBar::-moz-progress-bar{background:linear-gradient(90deg,#ffb600,#fd5108)}
+#cvImportStatus,#cvImportIssues{font-size:12px;color:#625348;overflow-wrap:anywhere;max-height:9rem;overflow:auto}
+#cvImportStatus{white-space:pre-line}
+#cvImportIssues summary{color:#973700;cursor:pointer;margin-top:6px;font-weight:600}
+#cvDropZone[aria-disabled=true]{opacity:.65;cursor:progress}
 </style>
 </head>
 <body class="text-pwc-charcoal font-sans antialiased selection:bg-pwc-orange selection:text-white min-h-screen">
@@ -352,7 +361,7 @@ button:disabled{cursor:not-allowed}
       <div class="min-w-0"><h1 id="pageTitle" class="font-serif text-3xl font-bold tracking-tight">Engagement Intake</h1><p id="pageSub" class="text-sm text-pwc-grey mt-1">Upload the job description and CVs, and set eligibility criteria.</p></div>
       <div class="flex flex-wrap items-center gap-2">
         <span class="hidden md:inline-flex items-center px-3 py-1.5 rounded-full bg-pwc-light border border-pwc-line text-xs font-medium text-pwc-slate"><span class="w-2 h-2 rounded-full bg-pwc-orange mr-2"></span><span id="activeRoleLabel">Ready for engagement</span></span>
-        <button onclick="loadSampleInputs()" class="text-sm font-semibold px-4 py-2.5 rounded-full border border-pwc-line hover:border-pwc-orange bg-white flex items-center gap-2"><i data-lucide="files" class="w-4 h-4 text-pwc-orange"></i><span>Try sample CVs</span></button>
+        <button id="sampleInputsBtn" onclick="loadSampleInputs()" class="text-sm font-semibold px-4 py-2.5 rounded-full border border-pwc-line hover:border-pwc-orange bg-white flex items-center gap-2"><i data-lucide="files" class="w-4 h-4 text-pwc-orange"></i><span>Try sample CVs</span></button>
         <button onclick="exportRecruitmentReport()" id="exportReportBtn" class="hidden text-sm font-semibold px-4 py-2.5 rounded-full bg-[#1c1c1c] text-white hover:bg-black items-center gap-2"><i data-lucide="download" class="w-4 h-4"></i><span>Export Report</span></button>
       </div>
     </div>
@@ -406,6 +415,18 @@ button:disabled{cursor:not-allowed}
           <div class="w-12 h-12 rounded-xl bg-white border border-pwc-line flex items-center justify-center mx-auto mb-3"><i data-lucide="folder-up" class="w-6 h-6 text-pwc-orange"></i></div>
           <p class="text-sm font-semibold">Click to upload CVs or drag & drop</p>
           <p class="text-xs text-pwc-grey mt-1">.PDF, .DOCX and images (scanned CVs are read with OCR). Duplicate files are ignored.</p>
+        </div>
+        <div id="cvImport" hidden>
+          <div class="flex items-center justify-between gap-2">
+            <strong id="cvImportTitle" role="status"></strong>
+            <strong id="cvImportPercent" class="num"></strong>
+          </div>
+          <progress id="cvImportBar" max="100" value="0" aria-label="CV import progress"></progress>
+          <div id="cvImportStatus"></div>
+          <details id="cvImportIssues" hidden>
+            <summary>Review skipped files</summary>
+            <ul></ul>
+          </details>
         </div>
         <div class="mt-5">
           <div class="flex items-center justify-between mb-2"><span class="text-xs font-semibold text-pwc-slate uppercase tracking-wider">Parsed candidate queue</span><span id="queuedCountText" class="text-xs font-medium text-pwc-grey">0 files ready</span></div>

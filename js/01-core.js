@@ -358,59 +358,107 @@ function loadScriptOnce(src) {
     const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Could not load OCR engine')); document.head.appendChild(s);
   });
 }
-async function ocrCanvas(canvas) {
-  if (typeof Tesseract === 'undefined') await loadScriptOnce('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+let ocrScript;
+async function loadOCR() {
+  if (typeof Tesseract !== 'undefined') return;
+  const src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+  ocrScript ??= loadScriptOnce(src).catch(error => {
+    document.querySelector(`script[src="${src}"]`)?.remove();
+    ocrScript = null;
+    throw error;
+  });
+  await ocrScript;
+}
+
+// One lazy OCR worker per import. Serialize recognition so progress belongs
+// to the right page and simultaneous scans do not exhaust mobile memory.
+function createBatchOCR() {
+  let worker, report, tail = Promise.resolve();
+  return {
+    read(canvas, update) {
+      const task = tail.then(async () => {
+        report = update;
+        await loadOCR();
+        worker ??= await Tesseract.createWorker('eng', 1, {
+          logger: event => {
+            if (event.status === 'recognizing text') report?.(event.progress);
+          }
+        });
+        const { data } = await worker.recognize(canvas);
+        return data.text || '';
+      });
+      tail = task.catch(() => {});
+      return task;
+    },
+    async close() {
+      await tail;
+      if (worker) await worker.terminate();
+    }
+  };
+}
+
+async function ocrCanvas(canvas, batch, update) {
+  if (batch) return batch.read(canvas, update);
+  await loadOCR();
   const { data } = await Tesseract.recognize(canvas, 'eng');
   return data.text || '';
 }
-async function ocrPdfPage(page) {
+async function ocrPdfPage(page, batch, update) {
   try {
     const vp = page.getViewport({ scale: 2.2 });
     const canvas = document.createElement('canvas'); canvas.width = vp.width; canvas.height = vp.height;
     await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
-    return await ocrCanvas(canvas);
+    return await ocrCanvas(canvas, batch, update);
   } catch (e) { console.warn('OCR failed:', e); return ''; }
 }
 
-async function extractPdf(buffer, onStatus) {
+async function extractPdf(buffer, onStatus, batch, worker) {
   if (typeof pdfjsLib === 'undefined') throw new Error('PDF parser is still loading. Try again in a moment.');
-  const pdf = await pdfjsLib.getDocument({ data: buffer, useSystemFonts: true }).promise;
+  const pdf = await pdfjsLib.getDocument({ data: buffer, useSystemFonts: true, worker }).promise;
   const pages = [], pageReport = []; let ocrPages = 0, failedPages = [];
-  for (let i = 1; i <= pdf.numPages; i++) {
-    let pageText = '', method = 'pdf-text', ocrAttempted = false, error = '';
-    try {
-      const page = await pdf.getPage(i), vp = page.getViewport({ scale: 1 });
-      const tc = await page.getTextContent({ includeMarkedContent: true });
-      const items = tc.items.filter(it => it.str && it.str.trim()).map(it => ({
-        str: it.str, x: it.transform[4], y: it.transform[5], w: it.width || 0,
-        h: Math.abs(it.transform[3]) || it.height || 10,
-        fontName: it.fontName || '', hasEOL: !!it.hasEOL
-      }));
-      pageText = itemsToText(items, vp.width);
-      const compact = pageText.replace(/\s/g, '');
-      const words = pageText.trim().split(/\s+/).filter(Boolean).length;
-      const weak = compact.length < 100 || words < 15 || (items.length > 20 && compact.length / items.length < 2.2);
-      if (weak) {
-        ocrAttempted = true;
-        if (onStatus) onStatus(`Page ${i} of ${pdf.numPages}: text layer is incomplete, running OCR...`);
-        const ocrText = await ocrPdfPage(page);
-        if (ocrText.trim().length > pageText.trim().length) { pageText = ocrText; method = 'ocr'; ocrPages++; }
-        else if (ocrText.trim()) { pageText += '\n\n[OCR supplementary text]\n' + ocrText; method = 'pdf-text+ocr'; ocrPages++; }
+  const pageCount = pdf.numPages;
+  try {
+    for (let i = 1; i <= pageCount; i++) {
+      const report = (label, fraction) => onStatus?.(
+        `Page ${i} of ${pageCount} · ${label}`, 0.1 + 0.85 * (i - 1 + fraction) / pageCount);
+      report('Reading text', 0);
+      let pageText = '', method = 'pdf-text', ocrAttempted = false, error = '';
+      try {
+        const page = await pdf.getPage(i), vp = page.getViewport({ scale: 1 });
+        const tc = await page.getTextContent({ includeMarkedContent: true });
+        const items = tc.items.filter(it => it.str && it.str.trim()).map(it => ({
+          str: it.str, x: it.transform[4], y: it.transform[5], w: it.width || 0,
+          h: Math.abs(it.transform[3]) || it.height || 10,
+          fontName: it.fontName || '', hasEOL: !!it.hasEOL
+        }));
+        pageText = itemsToText(items, vp.width);
+        const compact = pageText.replace(/\s/g, '');
+        const words = pageText.trim().split(/\s+/).filter(Boolean).length;
+        const weak = compact.length < 100 || words < 15 || (items.length > 20 && compact.length / items.length < 2.2);
+        if (weak) {
+          ocrAttempted = true;
+          report('Reading scan (OCR)', 0.15);
+          const ocrText = await ocrPdfPage(page, batch, progress =>
+            report('Reading scan (OCR)', 0.15 + 0.85 * progress));
+          if (ocrText.trim().length > pageText.trim().length) { pageText = ocrText; method = 'ocr'; ocrPages++; }
+          else if (ocrText.trim()) { pageText += '\n\n[OCR supplementary text]\n' + ocrText; method = 'pdf-text+ocr'; ocrPages++; }
+        }
+      } catch (e) {
+        error = String(e && e.message || e); failedPages.push(i);
       }
-    } catch (e) {
-      error = String(e && e.message || e); failedPages.push(i);
+      report(error ? 'Page unreadable' : 'Processed', 1);
+      pages.push(pageText);
+      const chars = pageText.trim().length;
+      pageReport.push({
+        page: i, method, characters: chars,
+        quality: error ? 'failed' : chars >= 500 ? 'good' : chars >= 120 ? 'fair' : 'poor',
+        ocrAttempted, error
+      });
     }
-    pages.push(pageText);
-    const chars = pageText.trim().length;
-    pageReport.push({
-      page: i, method, characters: chars,
-      quality: error ? 'failed' : chars >= 500 ? 'good' : chars >= 120 ? 'fair' : 'poor',
-      ocrAttempted, error
-    });
-  }
+  } finally { await pdf.destroy(); }
   return {
     text: normalizeCVText(pages.map((t, i) => `\n[PAGE ${i + 1}]\n${t}`).join('\n\n')),
-    ocrPages, pageReport, pageCount: pdf.numPages, failedPages
+    ocrPages, pageReport, pageCount, failedPages
   };
 }
 
@@ -425,11 +473,13 @@ async function renderPdfFirstPageAsBase64(buf) {
   } catch (e) { return null; }
 }
 
-async function extractDocx(buffer) {
+async function extractDocx(buffer, onStatus) {
   if (typeof mammoth === 'undefined') throw new Error('Word parser unavailable. Check your connection.');
-  const raw = (await mammoth.extractRawText({ arrayBuffer: buffer.slice(0) })).value || '';
+  onStatus?.('Reading Word document', 0.1);
+  const raw = (await mammoth.extractRawText({ arrayBuffer: buffer })).value || '';
   try {   // structured pass keeps tables (very common in CV templates), lists and line breaks
-    const html = (await mammoth.convertToHtml({ arrayBuffer: buffer.slice(0) })).value;
+    onStatus?.('Reading tables and sections', 0.55);
+    const html = (await mammoth.convertToHtml({ arrayBuffer: buffer })).value;
     const doc = new DOMParser().parseFromString(html, 'text/html');
     const lines = [];
     const plain = h => { const d = document.createElement('div'); d.innerHTML = h; return d.textContent.trim(); };
@@ -453,30 +503,32 @@ async function extractDocx(buffer) {
 function fileToDataUrl(file) {
   return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(new Error('Could not read image')); r.readAsDataURL(file); });
 }
-async function extractImage(file, onStatus) {
+async function extractImage(file, onStatus, batch) {
   if (onStatus) onStatus('Running OCR on image (can take up to a minute)...');
   const dataUrl = await fileToDataUrl(file);
   const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Invalid image')); i.src = dataUrl; });
   const canvas = document.createElement('canvas'); canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
   canvas.getContext('2d').drawImage(img, 0, 0);
-  const text = await ocrCanvas(canvas);
+  onStatus?.('Reading image (OCR)', 0.1);
+  const text = await ocrCanvas(canvas, batch, fraction => onStatus?.('Reading image (OCR)', 0.1 + 0.85 * fraction));
   const [meta, b64] = dataUrl.split(',');
   return { text: normalizeCVText(text), imageBase64: b64, imageMime: (meta.match(/data:(.*?);/) || [])[1] || 'image/jpeg' };
 }
 
-async function parseDocumentFile(file, onStatus) {
+async function parseDocumentFile(file, onStatus, batch, worker) {
   const ext = file.name.split('.').pop().toLowerCase();
   if (['png', 'jpg', 'jpeg', 'webp'].includes(ext)) {
-    const r = await extractImage(file, onStatus);
+    const r = await extractImage(file, onStatus, batch);
     return { ...r, ocr: true, pageReport: [{ page: 1, method: 'ocr', characters: (r.text || '').length, quality: (r.text || '').length >= 120 ? 'fair' : 'poor', ocrAttempted: true, error: '' }], pageCount: 1 };
   }
   const buffer = await file.arrayBuffer();
+  onStatus?.('Extracting text', 0.1);
   if (ext === 'pdf') {
-    const result = await extractPdf(buffer.slice(0), onStatus);
+    const result = await extractPdf(buffer, onStatus, batch, worker);
     return { ...result, imageBase64: null, imageMime: 'image/jpeg', ocr: result.ocrPages > 0 };
   }
   if (ext === 'docx') {
-    const text = await extractDocx(buffer);
+    const text = await extractDocx(buffer, onStatus);
     return { text, imageBase64: null, ocr: false, pageReport: [{ page: 1, method: 'docx-structured-text', characters: text.length, quality: text.length >= 500 ? 'good' : text.length >= 120 ? 'fair' : 'poor', ocrAttempted: false, error: '' }], pageCount: null };
   }
   if (ext === 'txt' || ext === 'md') {
@@ -502,36 +554,107 @@ function quickParse(text, fileName) {
 }
 
 
+let importingCVs = false;
 async function handleCVFiles(fileList) {
-  const files = Array.from(fileList || []); if (!files.length) return;
-  let added = 0;
-  for (const file of files) {
-    try {
-      showToast(`Reading ${file.name}...`);
-      const p = await parseDocumentFile(file, msg => showToast(msg));
-      if ((p.text && p.text.length > 10) || p.imageBase64) {
-        const text0 = p.text || '[Scanned resume: read the attached page image]';
-        const cv0 = { fileName: file.name, text: text0 };
-        const cid = makeCandId(cv0);
-        if (state.uploadedCVs.some(x => x.id === cid)) { showToast(`${file.name} is already in the queue (duplicate ignored).`, 'warning'); continue; }
-        state.uploadedCVs.push({
-          id: cid, fileName: file.name,
-          text: text0,
-          imageBase64: p.imageBase64 || null, imageMime: p.imageMime || 'image/jpeg', ocr: !!p.ocr,
-          pageReport: p.pageReport || [], pageCount: p.pageCount || null,
-          sizeLabel: `${(file.size / 1024).toFixed(1)} KB`,
-          preview: p.text ? quickParse(p.text, file.name) : null
-        });
-        added++;
-      } else showToast(`Skipped ${file.name}: empty or unreadable.`, 'warning');
-    } catch (err) { showToast(`Error reading ${file.name}: ${err.message}`, 'error'); }
+  const files = Array.from(fileList || []);
+  if (!files.length) return;
+  if (importingCVs) return showToast('Wait for this import to finish before adding more files.', 'warning');
+  importingCVs = true;
+  const controls = ['cvFileInput', 'sampleInputsBtn', 'clearCVsBtn', 'analyzeBtn'].map($).filter(Boolean);
+  const disabled = controls.map(button => button.disabled);
+  controls.forEach(button => { button.disabled = true; });
+  $('cvDropZone').setAttribute('aria-disabled', 'true');
+  const panel = $('cvImport'), issues = $('cvImportIssues'), bar = $('cvImportBar');
+  panel.hidden = issues.open = false;
+  issues.hidden = true;
+  issues.querySelector('ul').replaceChildren();
+  const batch = createBatchOCR(), results = new Array(files.length), active = new Map();
+  let next = 0, done = 0, added = 0, duplicates = 0, failed = 0;
+
+  // Equal weight per file. Page and extraction stages estimate work within
+  // each file. Reserve 100% for the point when the queue is actually ready.
+  function paint() {
+    const partial = [...active.values()].reduce((sum, job) => sum + job.fraction, 0);
+    const percent = Math.min(99, Math.floor(100 * (done + partial) / files.length));
+    bar.value = percent;
+    $('cvImportPercent').textContent = percent + '%';
+    $('cvImportTitle').textContent = `Importing CVs · ${done} of ${files.length} processed`;
+    $('cvImportStatus').textContent = [...active.values()].map(job => job.description).join('\n');
   }
-  if (added) { renderCVQueue(); showToast(`Imported ${added} CV(s).`, 'success'); }
-  $('cvFileInput').value = '';
+
+  async function consume() {
+    let worker;
+    try {
+      while (next < files.length) {
+        const index = next++, file = files[index];
+        const update = (label, fraction = 0) => {
+          const previous = active.get(index)?.fraction || 0;
+          active.set(index, { description: file.name + ' · ' + label, fraction: Math.max(previous, fraction) });
+          paint();
+        };
+        try {
+          update('Opening file');
+          // Reuse PDF.js initialization within this lane, one document at a time.
+          if (/\.pdf$/i.test(file.name) && window.pdfjsLib?.PDFWorker) {
+            worker ??= new pdfjsLib.PDFWorker();
+          }
+          const p = await parseDocumentFile(file, update, batch, worker);
+          if (!(p.text?.length > 10 || p.imageBase64)) throw new Error('Empty or unreadable file');
+          update('Preparing preview', 0.97);
+          const text = p.text || '[Scanned resume: read the attached page image]';
+          const fileName = file.name;
+          results[index] = { id: makeCandId({fileName, text}), fileName, text,
+            imageBase64: p.imageBase64 || null, imageMime: p.imageMime || 'image/jpeg', ocr: !!p.ocr,
+            pageReport: p.pageReport || [], pageCount: p.pageCount || null,
+            sizeLabel: (file.size / 1024).toFixed(1) + ' KB',
+            preview: p.text ? quickParse(p.text, fileName) : null };
+        } catch (error) {
+          results[index] = { error: error.message || 'Unable to read file' };
+        } finally {
+          active.delete(index);
+          done++;
+          paint();
+        }
+        if (next < files.length) await new Promise(resolve => setTimeout(resolve, 0));
+      }
+    } finally { worker?.destroy(); }
+  }
+
+  try {
+    paint();
+    const limit = navigator.deviceMemory <= 2 || navigator.hardwareConcurrency <= 2 ? 1 : 2;
+    await Promise.all(Array.from({length: Math.min(limit, files.length)}, consume));
+    // Preserve upload order even when later documents finish first.
+    const ids = new Set(state.uploadedCVs.map(cv => cv.id));
+    results.forEach((cv, i) => {
+      if (cv.error || ids.has(cv.id)) {
+        if (cv.error) failed++; else duplicates++;
+        const row = document.createElement('li');
+        row.textContent = files[i].name + ' — ' + (cv.error || 'Duplicate');
+        issues.querySelector('ul').appendChild(row);
+      } else {
+        ids.add(cv.id);
+        state.uploadedCVs.push(cv);
+        added++;
+      }
+    });
+    if (added) renderCVQueue();
+    issues.hidden = !(duplicates || failed);
+    $('cvImportTitle').textContent = `Import complete · ${files.length} processed`;
+    $('cvImportStatus').textContent = [added + ' added', duplicates && duplicates + ' duplicate(s)', failed && failed + ' unreadable or unsupported'].filter(Boolean).join(' · ');
+    bar.value = 100;
+    $('cvImportPercent').textContent = '100%';
+  } finally {
+    importingCVs = false;
+    $('cvFileInput').value = '';
+    $('cvDropZone').removeAttribute('aria-disabled');
+    controls.forEach((button, i) => { button.disabled = disabled[i]; });
+    batch.close().catch(error => console.warn('OCR cleanup failed', error));
+  }
 }
 
 function removeCV(id) { state.uploadedCVs = state.uploadedCVs.filter(c => c.id !== id); renderCVQueue(); }
-function clearAllCVs() { state.uploadedCVs = []; renderCVQueue(); }
+function clearAllCVs() { $('cvImport').hidden = true; state.uploadedCVs = []; renderCVQueue(); }
 
 function renderCVQueue() {
   const list = $('cvQueueList'), n = state.uploadedCVs.length;

@@ -6,7 +6,7 @@ const read=p=>fs.readFileSync(p,'utf8');
 const dir='tests/eval/sets';
 const input={value:'',addEventListener(){}};
 const ctx=vm.createContext({console,window:{addEventListener(){}}, document:{getElementById:id=>id==='jdTextInput'?input:null},crypto,TextEncoder,structuredClone,URL, setTimeout, clearTimeout});
-for(const f of fs.readdirSync('js').filter(f=>f.endsWith('.js')).sort()) vm.runInContext(read('js/'+f),ctx,{filename:f});
+for(const f of fs.readdirSync('js').filter(f=>f.endsWith('.js') && !['15-account.js','16-chart-theme.js'].includes(f)).sort()) vm.runInContext(read('js/'+f),ctx,{filename:f});
 function parseCSV(text) {
   const rows = []; let row = [], cell = '', q = false;
   for (let i = 0; i < text.length; i++) {
