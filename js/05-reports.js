@@ -47,7 +47,7 @@ function renderAssessment() {
   const c = candById(state.assessId); if (!c) return;
   $('assessCandSelect').innerHTML = candOptions(c.id);
   const m = mandatorySummary(c);
-  $('assessHeader').innerHTML = `<div class="flex flex-wrap items-center gap-2"><h2 class="font-serif text-xl font-bold">${esc(c.name)}</h2>${getBadge(c.qualificationStatus)}${eligBadge(c)}<span class="text-xs text-pwc-grey">${esc(c.id)} · rank #${c.rank} of ${cands().length}</span></div><p class="text-xs text-pwc-grey">${esc(c.currentRoleTitle)} · ${yrsTxt(getExtra(c).employment.totalMonths, getExtra(c).employment.totalEstimated)} total exp. · JD match ${c.overallFitScore}% · mandatory ${m.total ? m.met + '/' + m.total + ' met' : 'n/a'}</p>`;
+  $('assessHeader').innerHTML = `<div class="flex flex-wrap items-center gap-2"><h2 class="font-serif text-xl font-bold">${esc(c.name)}</h2>${getBadge(c.qualificationStatus)}${eligBadge(c)}<span class="text-xs text-pwc-grey">${esc(c.id)} · ${c.rank === '—' ? 'Unranked' : 'Shortlist #' + c.rank}</span></div><p class="text-xs text-pwc-grey">${esc(c.currentRoleTitle)} · ${yrsTxt(getExtra(c).employment.totalMonths, getExtra(c).employment.totalEstimated)} total exp. · JD match ${c.overallFitScore}% · mandatory ${m.total ? m.met + '/' + m.total + ' met' : 'n/a'}</p>`;
   $('assessTabs').innerHTML = ASSESS_TABS.map(t => `<button role="tab" aria-selected="${state.assessTab === t.id}" onclick="setAssessTab('${t.id}')" class="${pillClass(state.assessTab === t.id)}">${t.label}</button>`).join('');
   const body = $('assessBody');
   if (body._chart) { body._chart.destroy(); body._chart = null; }
@@ -62,7 +62,7 @@ function assessMatching(c) {
   const rv = getReview(c.id);
   const mand = c.mandatoryChecks.length ? c.mandatoryChecks.map((m, i) => { const o = rv.overrides && rv.overrides[i]; const st = o === 'confirmed' ? 'met' : o === 'not_met' ? 'not_met' : m.status; const tone = { met: 'bg-emerald-50 text-emerald-800', not_met: 'bg-rose-50 text-rose-800', unclear: 'bg-amber-50 text-amber-800' }[st]; return `<tr><td class="py-2 px-3 align-top">${esc(m.requirement)}</td><td class="py-2 px-3 align-top"><span class="px-2 py-0.5 rounded text-[11px] font-bold ${tone}">${{ met: 'Met', not_met: 'Not met', unclear: 'Unclear' }[st]}${o ? ' (recruiter)' : ''}</span></td><td class="py-2 px-3 align-top text-pwc-slate">${esc(m.evidence || '—')}</td></tr>`; }).join('') : '<tr><td colspan="3" class="p-3 text-pwc-grey">No mandatory requirements were identified in the JD.</td></tr>';
   return `<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-    <div class="glass-card rounded-2xl p-6 space-y-3 text-xs"><h3 class="font-serif text-lg font-bold">Why ${esc(c.name)} is ranked #${c.rank}</h3><p class="font-bold">${esc(c.ranking.headline)}</p>
+    <div class="glass-card rounded-2xl p-6 space-y-3 text-xs"><h3 class="font-serif text-lg font-bold">Ranking rationale for ${esc(c.name)}</h3><p class="font-bold">${esc(c.ranking.headline)}</p>
       <ul class="list-disc list-inside space-y-1 text-pwc-slate">${c.ranking.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
       ${c.ranking.compare.length ? `<div class="rounded-lg bg-pwc-light p-3 space-y-1"><strong>Head-to-head</strong>${c.ranking.compare.map(r => `<p>${esc(r)}</p>`).join('')}</div>` : ''}
       <p class="text-pwc-slate"><strong>Qualification rationale:</strong> ${esc(c.qualificationRationale)}</p></div>
@@ -85,8 +85,11 @@ function drawAssessRadar(c) {
   body._chart = new Chart(cv.getContext('2d'), radarConfig([c]));
 }
 function reviewSaved(cid) { const el = document.getElementById('reviewSaved'); if (el) el.innerText = 'Saved ' + new Date().toLocaleTimeString(); }
-function saveReviewField(cid, field, value) { const r = getReview(cid); r[field] = value; Store.set(reviewKey(cid), r); reviewSaved(cid); }
-function saveOverride(cid, idx, value) { const r = getReview(cid); r.overrides = r.overrides || {}; if (value) r.overrides[idx] = value; else delete r.overrides[idx]; Store.set(reviewKey(cid), r); reviewSaved(cid); renderAssessment(); }
+function saveReviewField(cid, field, value) { const r = getReview(cid); r[field] = value;
+  if (!Store.set(reviewKey(cid), r)) return showToast('Decision could not be saved.', 'error');
+  if (field === 'decision') refreshAll();
+  reviewSaved(cid); }
+function saveOverride(cid, idx, value) { const r = getReview(cid); r.overrides = r.overrides || {}; if (value) r.overrides[idx] = value; else delete r.overrides[idx]; Store.set(reviewKey(cid), r); refreshAll(); reviewSaved(cid); }
 function assessReview(c) {
   const rv = getReview(c.id), m = mandatorySummary(c), r = finResultFor(c), al = weightedAlignment(c), id = esc(c.id);
   const rows = c.mandatoryChecks.map((q, i) => `<tr><td class="py-2 px-3 align-top">${esc(q.requirement)}</td><td class="py-2 px-3 align-top">${{ met: 'Met', not_met: 'Not met', unclear: 'Unclear' }[q.status]}</td><td class="py-2 px-3 align-top"><label class="sr-only" for="ov${i}">Recruiter confirmation</label><select id="ov${i}" onchange="saveOverride('${id}',${i},this.value)" class="px-2 py-1 rounded border border-pwc-line text-xs bg-white"><option value="">Use engine result</option><option value="confirmed" ${rv.overrides && rv.overrides[i] === 'confirmed' ? 'selected' : ''}>Recruiter: confirmed met</option><option value="not_met" ${rv.overrides && rv.overrides[i] === 'not_met' ? 'selected' : ''}>Recruiter: not met</option></select></td></tr>`).join('') || '<tr><td colspan="3" class="p-3 text-pwc-grey">No mandatory requirements identified.</td></tr>';
@@ -121,7 +124,7 @@ function renderBenchmark() {
   const ids = cands().map(c => c.id);
   state.bench.selected = state.bench.selected.filter(id => ids.includes(id));
   if (!state.bench.selected.length) state.bench.selected = cands().slice(0, 3).map(c => c.id);
-  $('benchPicker').innerHTML = cands().map(c => `<label class="flex items-center gap-2 text-xs p-2 rounded-lg border border-pwc-line hover:border-pwc-orange cursor-pointer"><input type="checkbox" class="w-4 h-4 accent-[#FD5108]" value="${esc(c.id)}" ${state.bench.selected.includes(c.id) ? 'checked' : ''} onchange="toggleBench(this.value,this.checked,this)"><span class="font-semibold truncate">#${c.rank} ${esc(c.name)}</span></label>`).join('');
+  $('benchPicker').innerHTML = cands().map(c => `<label class="flex items-center gap-2 text-xs p-2 rounded-lg border border-pwc-line hover:border-pwc-orange cursor-pointer"><input type="checkbox" class="w-4 h-4 accent-[#FD5108]" value="${esc(c.id)}" ${state.bench.selected.includes(c.id) ? 'checked' : ''} onchange="toggleBench(this.value,this.checked,this)"><span class="font-semibold truncate">${c.rank === '—' ? 'Unranked' : '#' + c.rank} ${esc(c.name)}</span></label>`).join('');
   renderWeights(); renderMethodology(); updateBenchmark();
 }
 function toggleBench(id, on, el) {
@@ -278,8 +281,8 @@ ul{margin:5px 0 0 18px;padding:0;font-size:12px}p{font-size:12px;margin:4px 0}ta
 <div class="header"><div class="title">TalentLens Recruitment Report</div><div class="subtitle">Role: <strong>${esc(r.roleTitle)}</strong> | Generated: ${new Date().toLocaleDateString()} | Engine: ${r.engine === 'ai' ? 'AI-evaluated' : 'Local evidence engine'}</div></div>
 <div class="section"><div class="section-title">Executive overview & recommendation</div><div class="card"><p>${esc(r.executiveSummary)}</p></div></div>
 <div class="section"><div class="section-title">Competency benchmark (JD = 100)</div><table><tr><th>Candidate</th>${DIMENSIONS.map(d => `<th>${d.label}</th>`).join('')}<th>Weighted alignment</th></tr>${r.candidates.map(c => `<tr><td>${esc(c.name)}</td>${c.dims.map(d => `<td>${d.score == null ? 'n/a' : d.score}</td>`).join('')}<td>${weightedAlignment(c).score ?? 'n/a'}</td></tr>`).join('')}</table></div>
-<div class="section"><div class="section-title">Candidate ranking & rationale</div>${r.candidates.map(c => { const fr = finResultFor(c), m = mandatorySummary(c); return `<div class="card"><div class="cand-header"><span>#${c.rank} ${esc(c.name)} (${esc(c.id)}) · ${c.yearsExperience || '?'} yrs</span><div><span class="badge ${cls(c.qualificationStatus)}">${esc(c.qualificationStatus)}</span> <span style="color:#D04A02;margin-left:8px">${c.overallFitScore}% match</span></div></div>
-<p><strong>Why ranked #${c.rank}:</strong></p><ul>${c.ranking.reasons.map(x => `<li>${esc(x)}</li>`).join('')}${c.ranking.compare.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+<div class="section"><div class="section-title">Candidate ranking & rationale</div>${r.candidates.map(c => { const fr = finResultFor(c), m = mandatorySummary(c); return `<div class="card"><div class="cand-header"><span>${c.rank === '—' ? 'Unranked' : '#' + c.rank} ${esc(c.name)} (${esc(c.id)}) · ${c.yearsExperience || '?'} yrs</span><div><span class="badge ${cls(c.qualificationStatus)}">${esc(c.qualificationStatus)}</span> <span style="color:#D04A02;margin-left:8px">${c.overallFitScore}% match</span></div></div>
+<p><strong>Ranking rationale</strong></p><ul>${c.ranking.reasons.map(x => `<li>${esc(x)}</li>`).join('')}${c.ranking.compare.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
 ${extraReportLine(c)}<p><strong>Mandatory requirements:</strong> ${m.total ? `${m.met}/${m.total} met` : 'n/a'}${fr ? ` · <strong>Scenario ROI:</strong> ${fr.roi == null ? '—' : fmtSigned(fr.roi)} (total hiring cost ${fmtPKR(fr.totalCost)})` : ''}</p></div>`; }).join('')}</div>
 <div class="footer">TalentLens · AI-assisted screening supports, and does not replace, recruiter judgement · Confidential</div></body></html>`;
   w.document.write(html); w.document.close(); showToast('Executive Talent Report generated.', 'success');
