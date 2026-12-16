@@ -318,6 +318,7 @@ button:disabled{cursor:not-allowed}
     <button role="tab" onclick="switchTab('intake');toggleSidebar(false)" id="tab-intake" class="nav-item nav-active" aria-selected="true"><i data-lucide="file-up"></i><span>Engagement Intake</span></button>
     <button role="tab" onclick="switchTab('assessment');toggleSidebar(false)" id="tab-assessment" class="nav-item" aria-selected="false"><i data-lucide="user-check"></i><span class="flex-1">Candidate Assessment</span><span id="candidateCountBadge" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-[#3a3a3a] text-white">0</span></button>
     <button role="tab" onclick="switchTab('summary');toggleSidebar(false)" id="tab-summary" class="nav-item" aria-selected="false"><i data-lucide="table"></i><span class="flex-1">High-Level Summary</span></button>
+    <button role="tab" onclick="switchTab('shortlist');toggleSidebar(false)" id="tab-shortlist" class="nav-item" aria-selected="false"><i data-lucide="list-ordered"></i><span>Shortlist Review</span></button>
     <button role="tab" onclick="switchTab('cba');toggleSidebar(false)" id="tab-cba" class="nav-item" aria-selected="false"><i data-lucide="calculator"></i><span>Cost-Benefit Analysis</span></button>
     <button role="tab" onclick="switchTab('reports');toggleSidebar(false)" id="tab-reports" class="nav-item" aria-selected="false"><i data-lucide="bar-chart-3"></i><span>Reports & Analytics</span></button>
     <div id="sideSub" class="sb-sub hidden" role="group" aria-label="Reports and analytics sections"></div>
@@ -443,6 +444,7 @@ button:disabled{cursor:not-allowed}
     <span class="eyebrow">Job description rubric</span><h2 class="font-serif text-lg font-bold">What the engine will check and how it scores</h2>
     <p class="text-xs text-pwc-grey mb-4 max-w-3xl">Built from the job description above using the same code the screening runs, and updated as you edit. Check the gates before running: anything flagged here will affect every candidate.</p>
     <div id="rubricIntakeBody"></div>
+    <p class="text-xs mt-3">After screening, open Shortlist Review to set minimum years in specific roles and adjust the shortlist order.</p>
   </div>
   <details class="glass-card rounded-2xl p-5">
     <summary class="cursor-pointer font-semibold">How age estimates work</summary>
@@ -463,6 +465,7 @@ button:disabled{cursor:not-allowed}
 </div>
 
 <!-- ===================== HIGH-LEVEL CANDIDATE SUMMARY ===================== -->
+<section id="view-shortlist" class="hidden space-y-4" aria-label="Shortlist Review"></section>
 <section id="view-summary" class="hidden space-y-5">
   <div class="glass-card rounded-2xl p-5 sm:p-6">
     <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
@@ -651,6 +654,7 @@ button:disabled{cursor:not-allowed}
 </div>
 </div>
 <script src="js/16-chart-theme.js"></script>
+<script src="js/17-shortlist.js"></script>
 <script src="js/01-core.js"></script>
 <script src="js/02-screening-engine.js"></script>
 <script src="js/03-ai-analysis.js"></script>
