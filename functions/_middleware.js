@@ -19,6 +19,7 @@ function login(failed = false) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg">
 <title>Sign in · PwC TalentLens</title>
 <style>
 *{box-sizing:border-box}
@@ -164,7 +165,7 @@ toggle.onclick = () => {
 };
 </script>
 </body></html>`, failed ? 401 : 200, {
-    'Content-Security-Policy': `${policy}; script-src 'nonce-${nonce}'`
+    'Content-Security-Policy': `${policy}; img-src 'self'; script-src 'nonce-${nonce}'`
   });
 }
 
@@ -237,8 +238,9 @@ async function changePassword(request, db, name, record) {
   return reply(null, 204, { 'Set-Cookie': cookie + '=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0' });
 }
 
-export async function onRequest({ request, env, next }) {
+export async function onRequest({ request, env, next, data }) {
   const url = new URL(request.url);
+  if (url.pathname === '/favicon.svg' && ['GET','HEAD'].includes(request.method)) return next();
   const post = request.method === 'POST';
   if (url.pathname === '/login' || url.pathname === '/logout') {
     if (post && request.headers.get('Origin') !== url.origin) return reply('Forbidden', 403);
@@ -281,6 +283,7 @@ export async function onRequest({ request, env, next }) {
       }
       if (url.pathname === '/api/account') return json({username: name, canChange: !!db});
       if (url.pathname === '/api/account/password') return changePassword(request, db, name, record);
+      if (data) data.recruiter = name;
       const upstream = await next();
       const response = new Response(upstream.body, upstream);
       response.headers.set('Cache-Control', 'private, no-store');

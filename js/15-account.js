@@ -32,12 +32,15 @@
       el('accountName').textContent = el('accountIdentity').textContent = el('passwordUser').value = username;
       el('accountAvatar').textContent = username[0].toUpperCase();
       toggle.setAttribute('aria-label', username + ' account');
+      screeningRecovery.start(username);
       change.disabled = !canChange;
       hint.hidden = canChange;
       hint.textContent = canChange ? '' : 'Contact your administrator to reset your password.';
     } catch {
+      el('saveStatus').textContent = 'Account unavailable · reload before screening to enable saving';
       change.disabled = true;
       hint.hidden = false;
+      $('saveStatus').textContent = 'Sign in to save screenings.';
       hint.textContent = 'Account unavailable. Refresh to retry.';
     }
   }
@@ -73,6 +76,7 @@
         body:JSON.stringify({current, password})
       });
       if (response.status === 204 || response.status === 401) {
+        screeningRecovery.clearTab();
         form.reset();
         location.replace('/login#user=' + encodeURIComponent(el('accountIdentity').textContent));
         return;

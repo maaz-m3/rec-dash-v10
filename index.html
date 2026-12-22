@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg">
 <title>TalentLens | Recruitment</title>
 <meta name="description" content="TalentLens: AI-assisted CV screening, competency benchmarking and candidate cost-benefit analysis.">
 <meta name="application-name" content="TalentLens">
@@ -366,6 +367,11 @@ button:disabled{cursor:not-allowed}
         <button onclick="exportRecruitmentReport()" id="exportReportBtn" class="hidden text-sm font-semibold px-4 py-2.5 rounded-full bg-[#1c1c1c] text-white hover:bg-black items-center gap-2"><i data-lucide="download" class="w-4 h-4"></i><span>Export Report</span></button>
       </div>
     </div>
+    <div class="flex flex-wrap items-center gap-3 px-6 pt-3 text-xs text-pwc-grey">
+      <span id="saveStatus" role="status">Checking saved screening…</span>
+      <button id="retrySave" class="underline" hidden type="button">Retry save</button>
+      <button id="forgetScreen" class="underline" hidden type="button">Delete saved screening</button>
+    </div>
 <main id="mainContent" class="p-4 sm:p-6 lg:p-8">
 
 <!-- ===================== 1. INTAKE ===================== -->
@@ -685,6 +691,8 @@ button:disabled{cursor:not-allowed}
     <div><button type="button" id="cancelChange">Cancel</button><button id="saveChange" type="submit">Save password</button></div>
   </form>
 </dialog>
+<script src="js/18-interview.js"></script>
+<script src="js/19-recovery.js"></script>
 <script src="js/15-account.js"></script>
 </body>
 </html>

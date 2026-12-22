@@ -38,7 +38,7 @@ function filterCandidates(status) {
 
 
 // ---------- Candidate Assessment ----------
-const ASSESS_TABS = [{ id: 'overview', label: 'Candidate Overview' }, { id: 'matching', label: 'JD Matching' }, { id: 'competency', label: 'Competency Assessment' }, { id: 'eligibility', label: 'Eligibility Assessment' }, { id: 'cba', label: 'Cost-Benefit Analysis' }, { id: 'review', label: 'Recruiter Review' }];
+const ASSESS_TABS = [{ id: 'overview', label: 'Candidate Overview' }, { id: 'matching', label: 'JD Matching' }, { id: 'competency', label: 'Competency Assessment' }, { id: 'eligibility', label: 'Eligibility Assessment' }, { id: 'cba', label: 'Cost-Benefit Analysis' }, { id: 'interview', label: 'Interview Questions' }, { id: 'review', label: 'Recruiter Review' }];
 function openAssessment(id, sub) { state.assessId = id; if (sub) state.assessTab = sub; if (state.tab === 'assessment') renderAssessment(); else switchTab('assessment'); }
 function stepAssessment(d) { const l = cands(); const i = l.findIndex(c => c.id === state.assessId); if (i < 0) return; openAssessment(l[(i + d + l.length) % l.length].id); }
 function setAssessTab(t) { state.assessTab = t; renderAssessment(); }
@@ -52,7 +52,7 @@ function renderAssessment() {
   const body = $('assessBody');
   if (body._chart) { body._chart.destroy(); body._chart = null; }
   if (state.assessTab === 'cba') return renderCBA(body, c);
-  body.innerHTML = ({ overview: assessOverview, matching: assessMatching, competency: assessCompetency, eligibility: assessEligibility, review: assessReview }[state.assessTab] || assessOverview)(c);
+  body.innerHTML = ({ overview: assessOverview, matching: assessMatching, competency: assessCompetency, eligibility: assessEligibility, interview: interviewPanel, review: assessReview }[state.assessTab] || assessOverview)(c);
   if (state.assessTab === 'competency') drawAssessRadar(c);
   icons();
 }

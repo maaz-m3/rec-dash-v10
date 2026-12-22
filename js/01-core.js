@@ -37,9 +37,11 @@ const makeJobId = (title, jd) => 'J-' + hashStr(title + '|' + jd.slice(0, 500)).
 
 // Storage adapter: swap this object for API calls (Worker + D1/KV/Supabase) to persist server-side.
 const Store = {
-  get(k, d = null) { try { const v = localStorage.getItem('talentlens:' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem('talentlens:' + k, JSON.stringify(v)); return true; } catch (e) { return false; } },
-  del(k) { try { localStorage.removeItem('talentlens:' + k); } catch (e) { /* ignore */ } }
+  owner: '',
+  key(k) { return 'talentlens:' + (this.owner ? 'user:' + this.owner + ':' : '') + k; },
+  get(k, d = null) { try { const v = localStorage.getItem(this.key(k)); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(this.key(k), JSON.stringify(v)); this.changed?.(k); return true; } catch (e) { return false; } },
+  del(k) { try { localStorage.removeItem(this.key(k)); this.changed?.(k); } catch (e) { /* ignore */ } }
 };
 
 function showToast(message, type = 'info') {
@@ -62,7 +64,10 @@ function switchTab(tabId) {
   if (tabId !== 'intake' && !state.analysisResult) { showToast('Import a JD and CVs, then run the screening first.', 'warning'); return; }
   // Apply saved decisions before the first results view of each new run.
   const first = state.analysisResult?.candidates[0];
-  if (first && !shortlistBase.has(first)) applyShortlist(state.analysisResult);
+  if (first && !shortlistBase.has(first)) {
+    applyShortlist(state.analysisResult);
+    if (typeof screeningRecovery !== 'undefined') screeningRecovery.completed();
+  }
   state.tab = tabId; setPageTitle(tabId);
   ['intake', 'assessment', 'summary', 'shortlist', 'cba', 'reports'].forEach(id => {
     const v = $(`view-${id}`), b = $(`tab-${id}`); if (!v || !b) return;
