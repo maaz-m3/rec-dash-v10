@@ -10,7 +10,7 @@ const screeningRecovery = (() => {
   const clearTab = () => {
     try { sessionStorage.removeItem(key()); } catch {}
   };
-  const reviewKeys = () => [shortlistKey(), 'gateEdits:' + state.jobId,
+  const reviewKeys = () => [workspace.panelKey(), workspace.logKey(), shortlistKey(), 'gateEdits:' + state.jobId,
     ...cands().flatMap(c => [reviewKey(c.id),eligKey(c.id)])];
 
   function snapshot() {
@@ -89,8 +89,10 @@ const screeningRecovery = (() => {
 
   async function start(username) {
     owner = Store.owner = username;
-    Store.changed = k => {
+    $('workspaceOpen').disabled = false;
+    Store.changed = (k,old,value) => {
       if (restoring || !active || !reviewKeys().includes(k)) return;
+      workspace.record(k,old,value);
       clearTimeout(timer);
       timer = setTimeout(() => { timer = null; save(); },250);
     };
@@ -152,5 +154,13 @@ const screeningRecovery = (() => {
       }
     });
   }
-  return {start,completed,clearTab};
+  function reopen(data) {
+    clearTimeout(timer);
+    state.uploadedCVs = [];
+    state.assessId = null;
+    renderCVQueue();
+    restore(data);
+    save();
+  }
+  return {start,completed,clearTab,snapshot,reopen};
 })();

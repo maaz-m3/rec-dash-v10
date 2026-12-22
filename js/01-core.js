@@ -40,8 +40,8 @@ const Store = {
   owner: '',
   key(k) { return 'talentlens:' + (this.owner ? 'user:' + this.owner + ':' : '') + k; },
   get(k, d = null) { try { const v = localStorage.getItem(this.key(k)); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem(this.key(k), JSON.stringify(v)); this.changed?.(k); return true; } catch (e) { return false; } },
-  del(k) { try { localStorage.removeItem(this.key(k)); this.changed?.(k); } catch (e) { /* ignore */ } }
+  set(k, v) { try { const old = this.get(k); localStorage.setItem(this.key(k), JSON.stringify(v)); this.changed?.(k,old,v); return true; } catch (e) { return false; } },
+  del(k) { try { const old = this.get(k); localStorage.removeItem(this.key(k)); this.changed?.(k,old,null); } catch (e) { /* ignore */ } }
 };
 
 function showToast(message, type = 'info') {

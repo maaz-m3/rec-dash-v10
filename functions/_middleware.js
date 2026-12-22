@@ -12,7 +12,7 @@ function reply(body, status, headers = {}) {
   } });
 }
 
-function login(failed = false) {
+function login(failed = false, brand = '') {
   const nonce = crypto.randomUUID();
   return reply(`<!doctype html>
 <html lang="en">
@@ -20,7 +20,7 @@ function login(failed = false) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg">
-<title>Sign in · PwC TalentLens</title>
+<title>Sign in · ${brand || 'PwC TalentLens'}</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;
@@ -116,11 +116,11 @@ details p,[role=alert]{padding:10px 12px;background:#fff9f4;border-radius:9px;co
 </svg>
 <main>
 <header>
-<svg role="img" aria-label="PwC" width="80" height="40" viewBox="50 301 980 478">
+${brand ? '<span class="word">'+brand+'</span>' : `<svg role="img" aria-label="PwC" width="80" height="40" viewBox="50 301 980 478">
 <path fill="#fd5108" d="M521 424l38-61h217l-37 61zM778 361l36-60h216l-36 60z"/>
 <path fill-rule="evenodd" d="M50 506l80-26h19v31q37-29 69-29c48 0 77 44 77 100 0 67-44 105-120 105l-26-1v68l34 7v18H54v-18l29-7V524H50ZM150 526v139c51 5 77-23 77-76 0-54-30-76-77-63ZM304 504l71-19h29v132l82-132h47v155l51-69v-79c21-22 63-12 63 24 0 19-12 35-36 65l-84 107h-56V565l-78 123h-49V526l-40-3ZM846 632v35c-26 16-56 25-88 25-66 0-109-37-109-103 0-67 51-108 119-108 42 0 78 19 78 49 0 36-35 45-69 27v-55c-35 4-54 28-54 72 0 78 54 103 123 58Z"/>
 </svg><span class="word">Talent<b>Lens</b></span>
-</header>
+`}</header>
 <form method="post" action="/login">
 <h1>Sign in</h1>
 
@@ -240,12 +240,19 @@ async function changePassword(request, db, name, record) {
 
 export async function onRequest({ request, env, next, data }) {
   const url = new URL(request.url);
+  const client = env.ATS_CLIENT_ID || '';
+  const brand = env.ATS_BRAND || '';
+  if ((client && !/^[a-zA-Z0-9_-]{1,40}$/.test(client)) ||
+      (brand && !brand.trim()) || (brand && !/^[\p{L}\p{N} ._-]{1,32}$/u.test(brand))) return reply('Invalid workspace configuration',503);
+  if (brand && url.pathname === '/favicon.svg') return reply(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7"/><text x="16" y="24" text-anchor="middle" fill="white" font-size="22">'+brand.trim()[0]+'</text></svg>',
+    200,{'Content-Type':'image/svg+xml'});
   if (url.pathname === '/favicon.svg' && ['GET','HEAD'].includes(request.method)) return next();
   const post = request.method === 'POST';
   if (url.pathname === '/login' || url.pathname === '/logout') {
     if (post && request.headers.get('Origin') !== url.origin) return reply('Forbidden', 403);
     if (url.pathname === '/logout') return post ? redirect('/login') : reply('POST required', 405);
-    if (!post) return login();
+    if (!post) return login(false,brand);
   }
 
   let users;
@@ -258,15 +265,15 @@ export async function onRequest({ request, env, next, data }) {
   const key = await crypto.subtle.importKey('raw', bytes(env.ATS_SESSION_KEY), {name:'HMAC', hash:'SHA-256'}, false, ['sign','verify']);
   // Bind sessions to the current credential so rotation invalidates old cookies.
   const db = env.ATS_ACCOUNTS;
-  const payload = (name, expiry, record) => bytes(JSON.stringify([name, expiry, record.hash]));
+  const payload = (name, expiry, record) => bytes(JSON.stringify([name, expiry, record.hash, ...(client ? [client] : [])]));
   if (url.pathname === '/login') {
     if (!request.headers.get('Content-Type')?.startsWith('application/x-www-form-urlencoded') ||
         Number(request.headers.get('Content-Length')) > 2048) return reply('Invalid form', 400);
     const form = new URLSearchParams(await request.text());
     const name = form.get('user'), password = form.get('password');
-    if (!name || !password || !Object.hasOwn(users, name)) return login(true);
+    if (!name || !password || !Object.hasOwn(users, name)) return login(true,brand);
     const record = await credential(db, name, users[name]);
-    if (!await matches(password, record)) return login(true);
+    if (!await matches(password, record)) return login(true,brand);
     const expiry = String(now + lifetime);
     const mac = await crypto.subtle.sign('HMAC', key, payload(name, expiry, record));
     return redirect('/', [name, expiry, btoa(String.fromCharCode(...new Uint8Array(mac)))].join(':'), form.has('remember'));
@@ -281,9 +288,11 @@ export async function onRequest({ request, env, next, data }) {
         await crypto.subtle.verify('HMAC', key, Uint8Array.from(atob(signature), c => c.charCodeAt(0)), payload(name, expiry, record)))) {
         return url.pathname.startsWith('/api/') ? json({error: 'Sign in again.'}, 401) : redirect('/login');
       }
-      if (url.pathname === '/api/account') return json({username: name, canChange: !!db});
+      const owner = client ? client + ':' + name : name;
+      if (url.pathname === '/api/account') return json({username: name, canChange: !!db,
+        ...(client || brand ? {owner,brand} : {})});
       if (url.pathname === '/api/account/password') return changePassword(request, db, name, record);
-      if (data) data.recruiter = name;
+      if (data) data.recruiter = owner;
       const upstream = await next();
       const response = new Response(upstream.body, upstream);
       response.headers.set('Cache-Control', 'private, no-store');

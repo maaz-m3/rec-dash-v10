@@ -27,12 +27,18 @@
       const response = await fetch('/api/account', {cache:'no-store'});
       if (response.status === 401) return location.replace('/login');
       if (!response.ok) throw Error();
-      const {username, canChange} = await response.json();
+      const {username, canChange, owner, brand} = await response.json();
       if (!username) throw Error();
       el('accountName').textContent = el('accountIdentity').textContent = el('passwordUser').value = username;
       el('accountAvatar').textContent = username[0].toUpperCase();
       toggle.setAttribute('aria-label', username + ' account');
-      screeningRecovery.start(username);
+      if (brand) {
+        document.title = brand + ' | Recruitment';
+        document.querySelector('.sb-brand').textContent = brand;
+        el('workspaceFooter').textContent = '© 2026 ' + brand;
+        el('engineTitle').textContent = brand + ' screening engine';
+      }
+      screeningRecovery.start(owner || username);
       change.disabled = !canChange;
       hint.hidden = canChange;
       hint.textContent = canChange ? '' : 'Contact your administrator to reset your password.';

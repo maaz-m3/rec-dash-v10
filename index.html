@@ -301,7 +301,20 @@ button:disabled{cursor:not-allowed}
 #cvImportIssues summary{color:#973700;cursor:pointer;margin-top:6px;font-weight:600}
 #cvDropZone[aria-disabled=true]{opacity:.65;cursor:progress}
 </style>
-</head>
+<style>
+#desk{margin:auto;width:min(860px,95vw);max-height:85dvh;border-radius:22px;padding:24px;color:#252525;background:#fff;box-shadow:0 24px 80px #0002;font-size:14px}
+#desk::backdrop{background:#20170f55;backdrop-filter:blur(6px)}
+#desk header,#desk nav,#desk article{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+#desk header,#desk article{justify-content:space-between}
+#desk strong{font-size:18px} #desk button,#desk input,#desk select{border:1px solid #dedddd;border-radius:12px;padding:9px 13px;max-width:100%;background:white}
+#desk button:hover{border-color:#fc5400} #desk button:active{transform:scale(.97)}
+#desk button[aria-pressed=true],#desk button.primary{background:#242424;color:white}
+#desk article,#desk form{background:#faf8f6;padding:16px;border-radius:16px;margin:12px 0}
+#desk form{display:flex;flex-wrap:wrap;align-items:end;gap:12px}
+#desk label{display:grid;gap:6px;font-size:13px} #desk table{width:100%;text-align:left}
+#desk th,#desk td{padding:12px;border-bottom:1px solid #eee;vertical-align:top}
+#desk small{display:block;color:#636363} #deskBody{overflow:auto}
+</style></head>
 <body class="text-pwc-charcoal font-sans antialiased selection:bg-pwc-orange selection:text-white min-h-screen">
 <a href="#mainContent" class="sr-only focus:not-sr-only focus:absolute focus:z-[70] focus:bg-white focus:p-3">Skip to content</a>
 <div id="toastContainer" class="fixed bottom-5 right-5 z-[80] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0" role="status" aria-live="polite"></div>
@@ -368,6 +381,7 @@ button:disabled{cursor:not-allowed}
       </div>
     </div>
     <div class="flex flex-wrap items-center gap-3 px-6 pt-3 text-xs text-pwc-grey">
+      <button id="workspaceOpen" disabled class="rounded-full bg-white border px-4 py-2 font-semibold" onclick="workspace.open()">Recruiter workspace</button>
       <span id="saveStatus" role="status">Checking saved screening…</span>
       <button id="retrySave" class="underline" hidden type="button">Retry save</button>
       <button id="forgetScreen" class="underline" hidden type="button">Delete saved screening</button>
@@ -384,7 +398,7 @@ button:disabled{cursor:not-allowed}
       <path fill="#ffb378" d="M0 250Q300 248 425 140T600 100V260H0Z"/>
     </svg>
     <div class="relative z-10">
-      <div class="eyebrow mb-2">TalentLens screening engine</div>
+      <div id="engineTitle" class="eyebrow mb-2">TalentLens screening engine</div>
       <h2 class="font-serif text-2xl sm:text-3xl font-bold tracking-tight mb-2">Screen candidates, benchmark competencies and model hiring economics</h2>
       <p class="text-sm leading-relaxed">Upload the Job Description and candidate CVs (PDF, Word, or scanned image). TalentLens reads each CV, scores it on five evidence-based competency dimensions, explains the ranking, and supports a PKR cost-benefit view for every candidate.</p>
     </div>
@@ -653,7 +667,7 @@ button:disabled{cursor:not-allowed}
 </main>
 
 <footer class="px-6 lg:px-8 pb-6 pt-2 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-pwc-grey">
-  <span>© 2026 TalentLens</span>
+  <span id="workspaceFooter">© 2026 TalentLens</span>
   <span>Not an officially endorsed PwC product unless separately approved.</span>
 </footer>
   </div>
@@ -692,6 +706,11 @@ button:disabled{cursor:not-allowed}
   </form>
 </dialog>
 <script src="js/18-interview.js"></script>
+<dialog id="desk" aria-label="Recruiter workspace">
+  <header><strong>Recruiter workspace</strong><button onclick="$('desk').close()">Close ×</button></header>
+  <nav id="deskNav"></nav><div id="deskBody"></div>
+</dialog>
+<script src="js/20-workspace.js"></script>
 <script src="js/19-recovery.js"></script>
 <script src="js/15-account.js"></script>
 </body>
