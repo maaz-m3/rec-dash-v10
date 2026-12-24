@@ -20,6 +20,7 @@ test('screening endpoint checks identity, origin and configuration',async()=>{
 test('upsert, fetch and delete are scoped to the verified username',async t=>{
   const rows = new Map();
   t.mock.method(globalThis,'fetch',async(url,options)=>{
+    assert.equal(options.redirect,'manual');
     assert.equal(options.headers.apikey,env.SUPABASE_SECRET_KEY);
     if(options.method==='POST'){
       const row=JSON.parse(options.body);

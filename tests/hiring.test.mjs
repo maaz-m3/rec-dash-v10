@@ -115,3 +115,15 @@ test('public applications require job-specific verification and a clean scan bef
   assert.equal((await submit()).status,200);
   assert.equal(writes,1);
 });
+
+test('Cloudflare storage requests refuse redirects without forwarding credentials',async t=>{
+  const env={SUPABASE_URL:'https://demo.supabase.co',SUPABASE_SECRET_KEY:'sb_secret_demo'};
+  const staff={name:'test',role:'admin'};
+  const request=new Request('https://ats.example/api/hiring');
+  const calls=t.mock.method(globalThis,'fetch',async()=>Response.redirect('https://other.example'));
+  const result=await onRequest({env,data:{staff},request});
+  assert.equal(calls.mock.callCount(),1);
+  assert.equal(calls.mock.calls[0].arguments[1].redirect,'manual');
+  assert.equal(result.status,502);
+  assert.match((await result.json()).error,/redirect/);
+});

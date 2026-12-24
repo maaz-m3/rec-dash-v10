@@ -22,14 +22,24 @@ export async function onRequest({request,env,data}){
       check(request.headers.get('Content-Type')?.startsWith('multipart/form-data;'),'Invalid form',415);
       if(external)check(capabilities(env,false).publicEnabled,'Applications temporarily unavailable.',503);
     }
-    const base=env.SUPABASE_URL?.replace(/\/$/,''), key=env.SUPABASE_SECRET_KEY;
+    const base=env.SUPABASE_URL?.trim().replace(/\/$/,''), key=env.SUPABASE_SECRET_KEY?.trim();
     check(key&&/^https:\/\/[\w-]+\.supabase\.co$/.test(base),'Configure Supabase in Pages to enable hiring.',503);
     const workspace=env.ATS_CLIENT_ID||'default';
     async function db(path,body){
-      const r=await fetch(base+'/rest/v1/'+path,{method:body?'POST':'GET',redirect:'error',
+      // Workers supports manual redirects. Reject 3xx without forwarding credentials.
+      let r;
+      try { r=await fetch(base+'/rest/v1/'+path,{method:body?'POST':'GET',redirect:'manual',signal:AbortSignal.timeout(12000),
         headers:{apikey:key,...(key.startsWith('sb_secret_')?{}:{Authorization:'Bearer '+key}),
         'Content-Type':'application/json',Prefer:'resolution=ignore-duplicates'},body:body&&JSON.stringify(body)});
-      check(r.ok,'Could not reach hiring storage.',502);
+      } catch {
+        check(false,'Could not connect to Supabase. Check the project URL and retry.',502);
+      }
+      const message=external?'Application service temporarily unavailable.':
+        r.status===401||r.status===403?'Supabase denied access. Check the server key and database permissions.':
+        r.status===404?'Hiring storage not found. Check the Supabase project and migrations.':
+        r.status>=300&&r.status<400?'Unexpected redirect. Check the Supabase project URL.':
+        'Could not reach hiring storage.';
+      check(r.ok,message,502);
       const text=await r.text();return text?JSON.parse(text):null;
     }
     const filter='?workspace=eq.'+workspace;
@@ -89,7 +99,7 @@ export async function onRequest({request,env,data}){
     const ok=await db('rpc/tl_commit',{p_workspace:workspace,p_revision:revision,p_payload:payload,p_file:metadata?.id||null,p_content:content||null,p_delete:result.deleted});
     check(ok,'Workspace changed. Refresh and retry.',409);
     if(x.action==='email'){
-      const sent=await fetch('https://api.resend.com/emails',{method:'POST',redirect:'error',
+      const sent=await fetch('https://api.resend.com/emails',{method:'POST',redirect:'manual',
         headers:{'Content-Type':'application/json',Authorization:'Bearer '+env.RESEND_API_KEY,'Idempotency-Key':x.app+'-'+revision},
         body:JSON.stringify({from:env.ATS_FROM,to:[x.recipient],subject:x.subject,text:x.body})});
       check(sent.ok,'Email approval recorded but delivery failed. Refresh to retry.',502);

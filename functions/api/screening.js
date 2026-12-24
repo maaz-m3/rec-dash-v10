@@ -12,8 +12,8 @@ export async function onRequest({ request, env, data }) {
   if (!['GET','PUT','DELETE'].includes(method)) return reply({error:'Method not allowed.'}, 405);
   if (method !== 'GET' && request.headers.get('Origin') !== new URL(request.url).origin)
     return reply({error:'Unexpected origin.'}, 403);
-  const key = env.SUPABASE_SECRET_KEY;
-  const base = env.SUPABASE_URL?.replace(/\/$/, '');
+  const key = env.SUPABASE_SECRET_KEY?.trim();
+  const base = env.SUPABASE_URL?.trim().replace(/\/$/, '');
   if (!key && !base) return reply({configured:false});
   if (!key || !/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(base)) return reply({error:'Check Supabase settings.'}, 503);
   const url = new URL(base + '/rest/v1/talentlens_screenings');
@@ -39,7 +39,7 @@ export async function onRequest({ request, env, data }) {
   }
   try {
     const response = await fetch(url, {method:method === 'PUT' ? 'POST' : method, headers, body,
-      redirect:'error', signal:AbortSignal.timeout(12000)});
+      redirect:'manual', signal:AbortSignal.timeout(12000)});
     if (!response.ok) throw Error();
     return reply({configured:true, snapshot:method === 'GET' ? (await response.json())[0]?.snapshot ?? null : null});
   } catch { return reply({error:'Supabase unavailable.'},502); }
