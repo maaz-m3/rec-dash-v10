@@ -177,6 +177,22 @@ const hiring = (()=>{
         cash(days(j.created,h.map(a=>a.hired).sort()[0])*j.loss),cash(h.length*j.budget-salaries),cash(12*(salaries+h.length*Number(j.benefits||0))),h.length*j.net>0?(cost/(h.length*j.net)).toFixed(1)+' months':'—'];
     })));
   }
+  function reviewDate(a){
+    const period=Number(job(a.job).retention);
+    return period?new Date(+new Date(a.reviewed||a.created)+period*86400000):null;
+  }
+  function settings(){
+    const status=card('Workspace',line(esc(data.user.name),esc(role()))+
+      line('Public applications',data.publicEnabled?'Enabled':'Disabled')+
+      line('Email delivery',data.mailEnabled?'Provider configured':'Local email app'));
+    if(role()!=='admin')return status;
+    const due=data.applications.filter(a=>reviewDate(a)&&reviewDate(a)<=new Date())
+      .sort((a,b)=>reviewDate(a)-reviewDate(b));
+    return status+card('Deployment settings',line('Hiring database','Connected')+
+      Object.entries(data.checks||{}).map(([name,ok])=>line(esc(name),ok?'Configured':'Not configured')).join(''))+
+      card('Retention reviews due · '+due.length,'<small>Open an application to extend retention or erase its documents. Records are never deleted automatically.</small>'+
+      table(['Applicant','Opening','Review due'],due.map(a=>[candidate(a),esc(job(a.job).title),reviewDate(a).toLocaleDateString()])));
+  }
   function render(){
     if(!data){
       $('hiringNav').innerHTML='<button class="nav-item" onclick="hiring.go(0);hiring.refresh()">Dashboard</button>';
@@ -198,7 +214,7 @@ const hiring = (()=>{
         const subset=data.applications.filter(a=>job(a.job).client===c);
         return [esc(c),data.jobs.filter(j=>j.client===c).length,subset.length,subset.filter(a=>a.hired).length];
       }))),()=>card('Review history',timeline(data.events.filter(e=>!filter||e.job===filter))),
-      ()=>card('Workspace',line(esc(data.user.name),esc(role()))+'<p>Application links · '+(data.publicEnabled?'Enabled':'Disabled')+'</p><small>Roles and application links are managed in Pages settings. All interview times use the hiring team’s local time.</small>')][page](list);
+      settings][page](list);
     root().innerHTML=line(`<div><small>${esc(data.user.client||'Recruitment')} / ${esc(role())}</small><h1>${pages[page]}</h1></div>`,
       `<div>${btn('Refresh','refresh()')} ${manage()?btn('New opening','edit()',true):''}</div>`)+
       line(controls,write()&&[0,1,2,3].includes(page)?btn('Add applicant',"editApp('','apply')"):'')+filters+
@@ -290,7 +306,7 @@ const hiring = (()=>{
       card('Offer',esc(a.offer?[a.offer.status,cash(+a.offer.salary),a.offer.terms,a.offer.handover].join(' · '):'')+(write()?act('Manage offer','offer'):'')+(a.offer&&['Approved','Sent','Accepted'].includes(a.offer.status)?btn('Offer letter',"letter('"+id+"')") :''))+
       card('Notes & tasks',(write()?act('Add note','note'):'')+a.notes.map((n,k)=>line(esc(n.by+' · '+n.note+' '+n.due),n.done?'Complete':n.due&&write()?btn('Complete',"action('"+id+"','task',"+k+")"):'')).join(''))+
       card('Timeline',timeline(data.events.filter(e=>e.app===id)))+
-      (role()==='admin'?line('Retention review · '+(j.retention?new Date(+new Date(a.created)+Math.min(+j.retention,36500)*86400000).toLocaleDateString():'Unset'),run('Erase application','erase')):''));
+      (role()==='admin'?line('Retention review · '+(reviewDate(a)?.toLocaleDateString()||'Unset'),j.retention?run('Extend retention','retain'):'',run('Erase application','erase')):''));
   }
   function letter(id){
     const a=app(id),p=person(a),j=job(a.job);
@@ -323,8 +339,10 @@ const hiring = (()=>{
   }
   async function action(id,type,index){
     if(type==='pool'&&!person(app(id)).pool&&!confirm('Has the candidate consented to future recruitment contact?'))return;
+    const reason=type==='retain'?prompt('Why retain this application for another review period?')?.trim():'';
+    if(type==='retain'&&!reason)return;
     if(type==='erase'&&!confirm('Permanently erase this application, its activity and documents? Separate screening copies remain.'))return;
-    try{await save({action:type,job:app(id).job,app:id,consent:true,index});render();if(app(id))profile(id);else modal().close();}
+    try{await save({action:type,reason,job:app(id).job,app:id,consent:true,index});render();if(app(id))profile(id);else modal().close();}
     catch(e){error(e);}
   }
   async function move(id,stage){

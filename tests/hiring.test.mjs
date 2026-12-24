@@ -66,12 +66,52 @@ test('public intake requires an open job and consent, cannot change existing app
 test('public form escapes job content, rejects cross-origin writes and hides staff files',async t=>{
   const {db,cmd}=setup();
   db.jobs[0].jd='<script>danger()</script>';
-  const env={SUPABASE_URL:'https://demo.supabase.co',SUPABASE_SECRET_KEY:'sb_secret_demo',ATS_PUBLIC_APPLY:'true'};
+  const env={SUPABASE_URL:'https://demo.supabase.co',SUPABASE_SECRET_KEY:'sb_secret_demo',ATS_PUBLIC_APPLY:'true',TURNSTILE_SITE_KEY:'test',TURNSTILE_SECRET_KEY:'private',ATS_PRIVACY_URL:'https://example.org/privacy',CV_SCANNER:{fetch:async()=>Response.json({clean:true})}};
   t.mock.method(globalThis,'fetch',async()=>Response.json([{payload:db,revision:1}]));
   const get=(params,data,opts)=>onRequest({env,data,request:new Request('https://ats.example/api/hiring?'+params,opts)});
   const html=await (await get('apply='+cmd.job,{publicApply:true})).text();
+  assert.match(html,/cf-turnstile/);assert.doesNotMatch(html,/private/);
   assert.doesNotMatch(html,/<script>|test@example.org/);
   assert.equal((await get('apply='+cmd.job,{publicApply:true},{method:'POST',headers:{origin:'https://other.example'}})).status,403);
   assert.equal((await get('file='+db.applications[0].files[0].id,{staff:{role:'client',client:'East'}})).status,403);
   assert.equal((await get('',{})).status,401);
+});
+
+test('only admins can extend a retention period and must record a reason',()=>{
+  const {db,cmd}=setup();
+  db.jobs[0].retention='180';
+  const x={...cmd,action:'retain',reason:'Open appeal'};
+  assert.throws(()=>change(db,recruiter,x));
+  assert.throws(()=>change(db,admin,{...x,reason:''}));
+  change(db,admin,x);
+  assert.ok(db.applications[0].reviewed);
+  assert.match(db.events[0].action,/Open appeal/);
+});
+
+test('public applications require job-specific verification and a clean scan before storage',async t=>{
+  const {db,cmd}=setup();
+  const env={SUPABASE_URL:'https://demo.supabase.co',SUPABASE_SECRET_KEY:'sb_secret_demo',ATS_PUBLIC_APPLY:'true',
+    TURNSTILE_SITE_KEY:'site',TURNSTILE_SECRET_KEY:'secret',ATS_PRIVACY_URL:'https://example.org/privacy'};
+  const origin='https://ats.example';
+  let clean=false,verifiedJob='wrong',writes=0;
+  t.mock.method(globalThis,'fetch',async url=>{
+    if(url.includes('siteverify'))return Response.json({success:true,hostname:'ats.example',action:'apply',cdata:verifiedJob});
+    if(url.includes('tl_commit')){writes++;return Response.json(true);}
+    return Response.json([{payload:db,revision:1}]);
+  });
+  const submit=()=>{
+    const body=new FormData();
+    body.set('name','Test');body.set('email','test@example.org');body.set('consent','on');
+    body.set('cf-turnstile-response','token');body.set('file',new Blob(['%PDF-1.5']),'resume.pdf');
+    return onRequest({env,data:{publicApply:true},request:new Request(origin+'/api/hiring?apply='+cmd.job,{method:'POST',headers:{origin},body})});
+  };
+  assert.equal((await submit()).status,503);
+  env.CV_SCANNER={fetch:async()=>Response.json({clean})};
+  assert.equal((await submit()).status,403);
+  verifiedJob=cmd.job;
+  assert.equal((await submit()).status,422);
+  assert.equal(writes,0);
+  clean=true;
+  assert.equal((await submit()).status,200);
+  assert.equal(writes,1);
 });
