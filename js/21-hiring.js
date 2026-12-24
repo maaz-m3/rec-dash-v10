@@ -3,10 +3,10 @@ const hiring = (()=>{
   const stages='Applied, Screening, Recruiter review, Shortlisted, Initial interview, Technical assessment, Final interview, References, Offer, Hired, On hold, Withdrawn, Rejected';
   const pages=['Dashboard','Job openings','Applicants','Pipeline','Interviews','Offers','Talent pool','Analytics','Clients','Activity','Settings'];
   const symbols=['layout-dashboard','briefcase','users','columns','calendar','file-text','bookmark','bar-chart','building','clock','settings'];
-  let data,owner,restricted=false,page=0,filter='',linked='',term='',client='',recruiter='',from='',until='',editing=false;
+  let data,owner,accountRole,loadError,restricted=false,page=0,filter='',linked='',term='',client='',recruiter='',from='',until='',editing=false;
   const pending=new Map(), chosen=new Set();
   const visible=()=>!root().hidden;
-  const role=()=>data?.user.role, manage=()=>['admin','manager'].includes(role()), write=()=>manage()||role()==='recruiter';
+  const role=()=>data?.user.role||accountRole, manage=()=>['admin','manager'].includes(role()), write=()=>manage()||role()==='recruiter';
   const job=id=>data.jobs.find(j=>j.id===id), person=a=>data.people.find(p=>p.id===a.person), app=id=>data.applications.find(a=>a.id===id);
   const today=()=>new Date().toISOString().slice(0,10);
   const days=(t,end=Date.now())=>Math.max(0,Math.floor((new Date(end)-new Date(t))/86400000));
@@ -36,7 +36,7 @@ const hiring = (()=>{
   }
   async function refresh(){
     try{data=await request();if(visible())render();linkLabel();}
-    catch(e){error(e);}
+    catch(e){loadError=e.message;error(e);}
   }
   async function save(command,file){
     const form=new FormData();
@@ -45,7 +45,8 @@ const hiring = (()=>{
     const next=await request(form);
     data=next;return next.result;
   }
-  function start(account,limited){
+  function start(account,limited,staffRole){
+    accountRole=staffRole;
     owner=account;restricted=limited;
     document.body.classList.toggle('restricted',limited);
     go(0);refresh();
@@ -194,16 +195,16 @@ const hiring = (()=>{
       table(['Applicant','Opening','Review due'],due.map(a=>[candidate(a),esc(job(a.job).title),reviewDate(a).toLocaleDateString()])));
   }
   function render(){
-    if(!data){
-      $('hiringNav').innerHTML='<button class="nav-item" onclick="hiring.go(0);hiring.refresh()">Dashboard</button>';
-      root().innerHTML='<h1>Hiring dashboard</h1><p id="hireNotice" role="alert">Connecting to hiring records…</p>'+btn('Refresh','refresh()');
-      return;
-    }
     const permitted=role()==='client'?[2,3,7]:role()==='interviewer'?[4,2]:pages.map((_,i)=>i);
     if(!permitted.includes(page))page=permitted[0];
+    $('hiringNav').innerHTML='<div class="eyebrow px-4 pt-2">Hiring · ATS</div>'+permitted.map(i=>`<button class="nav-item ${page===i?'nav-active':''}" onclick="hiring.go(${i})"><i data-lucide="${symbols[i]}"></i>${pages[i]}</button>`).join('');
+    if(!data){
+      root().innerHTML='<h1>'+pages[page]+'</h1><p id="hireNotice" role="alert">'+esc(loadError||'Connecting to hiring records…')+'</p>'+btn('Retry connection','refresh()');
+      icons();
+      return;
+    }
     if(filter&&!job(filter))filter='';
     if(page===3&&!filter&&data.jobs.length===1)filter=data.jobs[0].id;
-    $('hiringNav').innerHTML=permitted.map(i=>`<button class="nav-item ${page===i?'nav-active':''}" onclick="hiring.go(${i})"><i data-lucide="${symbols[i]}"></i>${pages[i]}</button>`).join('');
     const list=rows(), clients=[...new Set(data.jobs.map(j=>j.client))];
     const controls=[0,1,2,3,4,5,6,7,9].includes(page)?dropdown('Opening',[['','All openings'],...selectJobs()],filter,"set('job',this.value)"):'';
     const filters=page===7&&role()!=='client'?line(dropdown('Client',[['','All clients'],...clients],client,"set('client',this.value)"),

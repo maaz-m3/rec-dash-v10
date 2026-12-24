@@ -40,7 +40,7 @@
       }
       const restricted = ['viewer','client','interviewer'].includes(staff?.role);
       if (!restricted) screeningRecovery.start(owner || username);
-      hiring.start(owner || username,restricted);
+      hiring.start(owner || username,restricted,staff?.role);
       change.disabled = !canChange;
       hint.hidden = canChange;
       hint.textContent = canChange ? '' : 'Contact your administrator to reset your password.';
