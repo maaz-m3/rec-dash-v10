@@ -27,7 +27,7 @@
       const response = await fetch('/api/account', {cache:'no-store'});
       if (response.status === 401) return location.replace('/login');
       if (!response.ok) throw Error();
-      const {username, canChange, owner, brand} = await response.json();
+      const {username, canChange, owner, brand, staff} = await response.json();
       if (!username) throw Error();
       el('accountName').textContent = el('accountIdentity').textContent = el('passwordUser').value = username;
       el('accountAvatar').textContent = username[0].toUpperCase();
@@ -38,7 +38,9 @@
         el('workspaceFooter').textContent = '© 2026 ' + brand;
         el('engineTitle').textContent = brand + ' screening engine';
       }
-      screeningRecovery.start(owner || username);
+      const restricted = ['viewer','client','interviewer'].includes(staff?.role);
+      if (!restricted) screeningRecovery.start(owner || username);
+      hiring.start(owner || username,restricted);
       change.disabled = !canChange;
       hint.hidden = canChange;
       hint.textContent = canChange ? '' : 'Contact your administrator to reset your password.';

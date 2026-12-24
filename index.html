@@ -314,7 +314,7 @@ button:disabled{cursor:not-allowed}
 #desk label{display:grid;gap:6px;font-size:13px} #desk table{width:100%;text-align:left}
 #desk th,#desk td{padding:12px;border-bottom:1px solid #eee;vertical-align:top}
 #desk small{display:block;color:#636363} #deskBody{overflow:auto}
-</style></head>
+</style><link rel="stylesheet" href="/hiring.css"></head>
 <body class="text-pwc-charcoal font-sans antialiased selection:bg-pwc-orange selection:text-white min-h-screen">
 <a href="#mainContent" class="sr-only focus:not-sr-only focus:absolute focus:z-[70] focus:bg-white focus:p-3">Skip to content</a>
 <div id="toastContainer" class="fixed bottom-5 right-5 z-[80] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0" role="status" aria-live="polite"></div>
@@ -329,6 +329,8 @@ button:disabled{cursor:not-allowed}
     <span class="sb-name">TalentLens</span>
   </div>
   <nav role="tablist" aria-label="Main navigation" class="flex flex-col gap-1.5 overflow-y-auto no-scrollbar">
+    <div id="hiringNav"></div>
+    <div class="eyebrow px-4 pt-2" id="screenLabel">Screening</div>
     <button role="tab" onclick="switchTab('intake');toggleSidebar(false)" id="tab-intake" class="nav-item nav-active" aria-selected="true"><i data-lucide="file-up"></i><span>Engagement Intake</span></button>
     <button role="tab" onclick="switchTab('assessment');toggleSidebar(false)" id="tab-assessment" class="nav-item" aria-selected="false"><i data-lucide="user-check"></i><span class="flex-1">Candidate Assessment</span><span id="candidateCountBadge" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-[#3a3a3a] text-white">0</span></button>
     <button role="tab" onclick="switchTab('summary');toggleSidebar(false)" id="tab-summary" class="nav-item" aria-selected="false"><i data-lucide="table"></i><span class="flex-1">High-Level Summary</span></button>
@@ -349,7 +351,7 @@ button:disabled{cursor:not-allowed}
     <button type="button" id="menuBtn" onclick="toggleSidebar(true)" class="icon-btn lg:hidden" aria-label="Open navigation"><i data-lucide="menu" class="w-5 h-5"></i></button>
     <div id="searchWrap" class="search-wrap">
       <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-      <input id="globalSearch" type="search" autocomplete="off" aria-label="Search candidates, roles or skills" placeholder="Search" oninput="onGlobalSearch(this.value)" class="search-in">
+      <input id="globalSearch" type="search" autocomplete="off" aria-label="Search candidates, roles or skills" placeholder="Search" oninput="if(document.body.classList.contains('hiring')) hiring.search(this.value); else onGlobalSearch(this.value)" class="search-in">
       <div id="searchResults" class="pop hidden left-0 right-0 top-12 max-h-80 overflow-y-auto"></div>
     </div>
     <div class="flex-1"></div>
@@ -371,6 +373,7 @@ button:disabled{cursor:not-allowed}
       </div>
     </div>
   </header>
+  <section id="hiring" hidden aria-label="Hiring"></section>
   <div class="workspace">
     <div class="ws-head">
       <div class="min-w-0"><h1 id="pageTitle" class="font-serif text-3xl font-bold tracking-tight">Engagement Intake</h1><p id="pageSub" class="text-sm text-pwc-grey mt-1">Upload the job description and CVs, and set eligibility criteria.</p></div>
@@ -390,6 +393,7 @@ button:disabled{cursor:not-allowed}
 
 <!-- ===================== 1. INTAKE ===================== -->
 <section id="view-intake" class="space-y-6">
+<div id="linkedJob" hidden></div>
   <div class="intake-banner rounded-2xl p-6 sm:p-8 relative overflow-hidden">
     <svg class="ribbons" viewBox="0 0 560 240" preserveAspectRatio="none" aria-hidden="true">
       <path fill="#ffb600" d="M0 250Q240 230 355 100T600 25V260H0Z"/>
@@ -712,6 +716,8 @@ button:disabled{cursor:not-allowed}
 </dialog>
 <script src="js/20-workspace.js"></script>
 <script src="js/19-recovery.js"></script>
+<dialog id="hiringModal"></dialog>
+<script src="js/21-hiring.js"></script>
 <script src="js/15-account.js"></script>
 </body>
 </html>

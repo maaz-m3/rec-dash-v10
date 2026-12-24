@@ -242,6 +242,7 @@ async function runRecruitmentAnalysis() {
     if (dn) { c.droppedEvidence = dn; c.checks = [...(c.checks || []), `${dn} Gemini evidence item${dn === 1 ? ' was' : 's were'} not found in the CV and removed`]; }
   });
   state.analysisResult = result; state.bench.selected = []; state.fin.selected = []; state.fin.touched = false; state.assessId = null; state.cbaId = null;
+  if (typeof hiring !== 'undefined') await hiring.scored(result);
   bar.style.width = '100%'; status.innerText = 'Dashboard ready.';
   return new Promise(resolve => setTimeout(() => {
     loader.classList.add('hidden'); loader.classList.remove('flex');

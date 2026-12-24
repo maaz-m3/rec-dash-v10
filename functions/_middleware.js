@@ -248,6 +248,10 @@ export async function onRequest({ request, env, next, data }) {
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7"/><text x="16" y="24" text-anchor="middle" fill="white" font-size="22">'+brand.trim()[0]+'</text></svg>',
     200,{'Content-Type':'image/svg+xml'});
   if (url.pathname === '/favicon.svg' && ['GET','HEAD'].includes(request.method)) return next();
+  if (url.pathname === '/api/hiring' && url.searchParams.has('apply') && env.ATS_PUBLIC_APPLY === 'true') {
+    data.publicApply = true;
+    return next();
+  }
   const post = request.method === 'POST';
   if (url.pathname === '/login' || url.pathname === '/logout') {
     if (post && request.headers.get('Origin') !== url.origin) return reply('Forbidden', 403);
@@ -265,7 +269,7 @@ export async function onRequest({ request, env, next, data }) {
   const key = await crypto.subtle.importKey('raw', bytes(env.ATS_SESSION_KEY), {name:'HMAC', hash:'SHA-256'}, false, ['sign','verify']);
   // Bind sessions to the current credential so rotation invalidates old cookies.
   const db = env.ATS_ACCOUNTS;
-  const payload = (name, expiry, record) => bytes(JSON.stringify([name, expiry, record.hash, ...(client ? [client] : [])]));
+  const payload = (name, expiry, record) => bytes(JSON.stringify([name, expiry, record.hash, ...(client ? [client] : []), ...(env.ATS_TEAM ? [env.ATS_TEAM] : [])]));
   if (url.pathname === '/login') {
     if (!request.headers.get('Content-Type')?.startsWith('application/x-www-form-urlencoded') ||
         Number(request.headers.get('Content-Length')) > 2048) return reply('Invalid form', 400);
@@ -288,10 +292,22 @@ export async function onRequest({ request, env, next, data }) {
         await crypto.subtle.verify('HMAC', key, Uint8Array.from(atob(signature), c => c.charCodeAt(0)), payload(name, expiry, record)))) {
         return url.pathname.startsWith('/api/') ? json({error: 'Sign in again.'}, 401) : redirect('/login');
       }
+      let member;
+      try {
+        const team = JSON.parse(env.ATS_TEAM || '{}');
+        member = Object.hasOwn(team,name) ? team[name] : {role:Object.keys(users).length===1?'admin':'recruiter'};
+        if (env.ATS_TEAM && !Object.hasOwn(team,name)) return reply('Account has no workspace assignment',403);
+      } catch { return reply('Invalid ATS_TEAM',503); }
+      if (!['admin','manager','recruiter','interviewer','client','viewer'].includes(member?.role) ||
+          (member.role==='client'&&!member.client)) return reply('Invalid role',403);
+      const staff = {name,role:member.role,client:member.client||''};
+      if (data) data.staff=staff;
       const owner = client ? client + ':' + name : name;
-      if (url.pathname === '/api/account') return json({username: name, canChange: !!db,
+      if (url.pathname === '/api/account') return json({username: name, canChange: !!db, ...(env.ATS_TEAM ? {staff} : {}),
         ...(client || brand ? {owner,brand} : {})});
       if (url.pathname === '/api/account/password') return changePassword(request, db, name, record);
+      if (url.pathname.startsWith('/api/') && url.pathname!=='/api/hiring' &&
+          ['viewer','client','interviewer'].includes(staff.role)) return reply('Forbidden',403);
       if (data) data.recruiter = owner;
       const upstream = await next();
       const response = new Response(upstream.body, upstream);

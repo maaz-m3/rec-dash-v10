@@ -1,0 +1,50 @@
+body.hiring .workspace,body.hiring #notifWrap,body.restricted .sidebar nav>:not(#hiringNav),#hiring[hidden],#linkedJob[hidden]{display:none!important}
+#hiringNav{display:grid;gap:3px}
+#hiringNav .nav-item{width:100%;font-size:13px;min-height:36px;padding-block:7px}
+#hiring,#hiringModal,#linkedJob{font-size:13px;line-height:1.55;color:#292727;--edge:1px solid #31201716;--orange:#d94204;overflow-wrap:anywhere}
+#hiring{padding:clamp(14px,3vw,40px);min-width:0;overflow:auto;flex:1;background:radial-gradient(ellipse at 90% 0,#ffe5d288,transparent 48%),#f6f6f5}
+#hiringModal{margin:auto;max-height:89dvh;width:min(740px,94vw);border-radius:22px;padding:24px;background:#fffffff5;backdrop-filter:blur(22px);box-shadow:0 28px 80px #26100426}
+#hiringModal::backdrop{background:#22130744;backdrop-filter:blur(5px)}
+:is(#hiring,#hiringModal) h1{font:normal clamp(26px,3vw,35px)/1.2 Georgia;letter-spacing:-.035em}
+:is(#hiring,#hiringModal) h2{font-size:16px;letter-spacing:-.025em;font-weight:650;margin:0 0 10px}
+:is(#hiring,#hiringModal) small{display:block;font-size:12px;color:#69645f}
+:is(#hiring,#hiringModal) .line,#linkedJob{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:9px;margin-bottom:14px}
+:is(#hiring,#hiringModal) .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr));gap:12px;margin:14px 0}
+:is(#hiring,#hiringModal) article,#linkedJob{padding:17px;border-radius:17px;background:#ffffffbf;backdrop-filter:blur(14px);border:var(--edge);box-shadow:inset 0 1px white,0 5px 16px #29201706;min-width:0}
+#hiring article strong{display:block;font:28px Georgia;margin-top:8px;letter-spacing:-.04em}
+:is(#hiring,#hiringModal,#linkedJob) :is(button,input:not([type=checkbox]),select,textarea){font:inherit;max-width:100%;border-radius:11px;padding:9px 12px;border:var(--edge);background:#ffffffce;color:#282424;transition:.16s}
+:is(#hiring,#hiringModal,#linkedJob) button{cursor:pointer;font-weight:550}
+:is(#hiring,#hiringModal,#linkedJob) button:hover{border-color:#ef6b32;box-shadow:0 3px 12px #f1571214}
+:is(#hiring,#hiringModal,#linkedJob) button:active{transform:scale(.97)}
+:is(#hiring,#hiringModal,#linkedJob) button.hot{background:#232222;color:white;box-shadow:inset 0 -2px #ff5800}
+:is(#hiring,#hiringModal) label{display:grid;gap:5px;min-width:0}
+#hiringModal form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:14px}
+#hiringModal form :is(footer,.wide){grid-column:1/-1}
+#hiringModal textarea{min-height:92px}
+#hiringModal footer{text-align:right}
+#hiring .board{display:flex;gap:12px;overflow:auto;align-items:stretch;padding-bottom:14px}
+#hiring .lane{flex:0 0 246px;padding:12px;background:#eae8e5a3;border-radius:18px;min-height:260px;border-top:3px solid #ff6a28}
+#hiring .lane article{margin-top:10px;padding:13px;background:#ffffffeb}
+#hiring .lane article[draggable=true]{cursor:grab}
+#hiring .lane select{width:100%;margin-top:10px}
+:is(#hiring,#hiringModal) .scroll{overflow:auto}
+:is(#hiring,#hiringModal) table{width:100%;text-align:left;font-size:13px}
+:is(#hiring,#hiringModal) :is(th,td){padding:12px 10px;border-bottom:var(--edge);white-space:nowrap;color:#231f1d}
+:is(#hiring,#hiringModal) th{font-size:12px;background:#fff7ef}
+#hiring .meter{background:#f1ede9;height:8px;border-radius:20px;overflow:hidden;margin:6px 0 14px}
+#hiring .meter i{display:block;height:100%;background:linear-gradient(90deg,#f74d05,#ffb56c);border-radius:20px;transform-origin:left}
+:is(#hiring,#hiringModal) p{white-space:pre-wrap;margin:10px 0}
+#hiringModal [role=alert],#hiring [role=alert]{color:#943206}
+@media(prefers-reduced-motion:no-preference){#hiring .meter i{animation:fillbar .5s ease-out}#hiringModal[open],#hiring>article{animation:raise .2s ease-out}}
+@keyframes fillbar{from{transform:scaleX(0)}}@keyframes raise{from{opacity:0;transform:translateY(5px)}}
+#hiring{border-radius:22px;border:1px solid #ffffffb0;background:linear-gradient(130deg,#ffffff9c,#fff8f2ad);backdrop-filter:blur(20px)}
+#hiring>.tiles:first-of-type{margin-top:8px}
+#hiring .kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+#hiring .kpis strong{font-family:inherit;font-weight:500;font-size:25px;line-height:1.1;letter-spacing:-.04em}
+#hiring .kpis article:last-child{background:linear-gradient(120deg,#ffeada,#ffdbc1)}
+#hiring .month{display:grid;grid-template-columns:repeat(7,minmax(85px,1fr));gap:4px;min-width:640px}
+#hiring .month div{min-height:68px;padding:6px;border-radius:10px;background:#f7f6f4}
+#hiring .month div.booked{background:#ffeadc}
+#hiring .month button{width:100%;text-align:left;font-size:11px;padding:4px;white-space:normal}
+body.hiring #sideSub{display:none}
+@media(max-width:660px){#hiring .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#hiring{padding:13px}}

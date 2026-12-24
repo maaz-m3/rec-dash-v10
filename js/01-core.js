@@ -61,6 +61,7 @@ function setTabButton(btn, on) {
 }
 
 function switchTab(tabId) {
+  if (typeof hiring !== 'undefined' && !hiring.screen()) return;
   if (tabId !== 'intake' && !state.analysisResult) { showToast('Import a JD and CVs, then run the screening first.', 'warning'); return; }
   // Apply saved decisions before the first results view of each new run.
   const first = state.analysisResult?.candidates[0];
@@ -635,6 +636,7 @@ async function handleCVFiles(fileList) {
     await Promise.all(Array.from({length: Math.min(limit, files.length)}, consume));
     // Preserve upload order even when later documents finish first.
     const ids = new Set(state.uploadedCVs.map(cv => cv.id));
+    const imported = [];
     results.forEach((cv, i) => {
       if (cv.error || ids.has(cv.id)) {
         if (cv.error) failed++; else duplicates++;
@@ -644,10 +646,12 @@ async function handleCVFiles(fileList) {
       } else {
         ids.add(cv.id);
         state.uploadedCVs.push(cv);
+        imported.push([cv,files[i]]);
         added++;
       }
     });
     if (added) renderCVQueue();
+    if (added && typeof hiring !== 'undefined') await hiring.imported(imported);
     issues.hidden = !(duplicates || failed);
     $('cvImportTitle').textContent = `Import complete · ${files.length} processed`;
     $('cvImportStatus').textContent = [added + ' added', duplicates && duplicates + ' duplicate(s)', failed && failed + ' unreadable or unsupported'].filter(Boolean).join(' · ');
@@ -666,6 +670,7 @@ function removeCV(id) { state.uploadedCVs = state.uploadedCVs.filter(c => c.id !
 function clearAllCVs() { $('cvImport').hidden = true; state.uploadedCVs = []; renderCVQueue(); }
 
 function renderCVQueue() {
+  if (typeof hiring !== 'undefined') hiring.removed();
   const list = $('cvQueueList'), n = state.uploadedCVs.length;
   $('queuedCountText').innerText = `${n} file${n === 1 ? '' : 's'} ready`;
   $('clearCVsBtn').classList.toggle('hidden', n === 0);

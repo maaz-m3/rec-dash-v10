@@ -83,7 +83,8 @@ const screeningRecovery = (() => {
       $('candidateCountBadge').textContent = active.candidates.length;
       $('exportReportBtn').classList.remove('hidden');
       rbRefreshIntake();
-      switchTab('reports');
+      if (typeof hiring !== 'undefined' && hiring.visible()) applyShortlist(active);
+      else switchTab('reports');
     } finally { restoring = false; }
   }
 
